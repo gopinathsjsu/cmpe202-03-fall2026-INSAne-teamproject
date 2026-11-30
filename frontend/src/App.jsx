@@ -30,7 +30,7 @@ import MyBookings from "./pages/MyBookings";
 // CUSTOMER / HOST MESSAGING
 // ==========================================
 import Messages from "./pages/Messages";
-
+import SupportInbox from "./pages/SupportInbox";
 // ==========================================
 // HOST PAGES
 // ==========================================
@@ -426,8 +426,30 @@ export default function App() {
           }
         />
 
+      {/* ==================================
+        HOST / ADMIN SUPPORT MESSAGING
+        ================================== */}
+
+      <Route
+        path="/support"
+          element={
+            user?.role === "host" || user?.role === "admin" ? (
+              <SupportInbox />
+            ) : (
+              <Navigate
+                to={
+                  user
+                    ? getDashboardPath(user)
+                    : "/login"
+                }
+                replace
+              />
+            )
+          }
+      />
+
         {/* ==================================
-            UNKNOWN ROUTES
+             UNKNOWN ROUTES
         ================================== */}
 
         <Route

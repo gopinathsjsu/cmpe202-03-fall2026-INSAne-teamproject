@@ -7,12 +7,14 @@ const { pool } = require("./config/db");
 // ==========================================
 // IMPORT API ROUTES
 // ==========================================
+
 const authRoutes = require("./routes/authRoutes");
 const propertyRoutes = require("./routes/propertyRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const messageRoutes = require("./routes/messageRoutes");
+const supportRoutes = require("./routes/supportRoutes");
 
 // ==========================================
 // INITIALIZE EXPRESS
@@ -135,12 +137,14 @@ app.use("/api/admin", adminRoutes);
 // Bookings: reservations and cancellations.
 app.use("/api/bookings", bookingRoutes);
 
-// Reviews: submit, view, and retrieve reviews.
-// IMPORTANT: Must appear BEFORE the 404 handler.
+// Reviews: submit, view, and retrieve reviews
+// IMPORTANT: Must appear BEFORE the 404 handler
 app.use("/api", reviewRoutes);
 
 // Messaging: customer-host conversations and messages
 app.use("/api/messages", messageRoutes);
+
+app.use("/api/support", supportRoutes);
 
 // ==========================================
 // HANDLE UNKNOWN ROUTES
