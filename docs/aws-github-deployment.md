@@ -41,17 +41,18 @@ production build. It is not read from the backend environment.
 
 ## GitHub Actions setup
 
-The backend deployment workflow uses GitHub OIDC rather than a long-lived AWS
-access key. Create an AWS IAM OIDC provider for `token.actions.githubusercontent.com`
-and an IAM role trusted only by this repository and the `main` branch.
+The backend deployment workflow uses an AWS IAM deployment user whose access key
+is stored as GitHub Actions secrets. Use a dedicated user with only the ECR,
+SSM, and Auto Scaling permissions required by this workflow, and rotate or
+revoke its access key regularly.
 
-The role needs permission to:
+The deployment user needs permission to:
 
 - push images to the selected ECR repository;
 - send commands with SSM to the backend instance; and
 - read the command result.
 
-The EC2 instance role needs permission to pull from ECR and be managed by SSM.
+The EC2 instance role still needs permission to pull from ECR and be managed by SSM.
 Install the SSM Agent, Docker, and AWS CLI on the instance. The instance must
 also be in a security group that permits port `5001` from the load balancer's
 security group.
@@ -65,24 +66,19 @@ BACKEND_ASG_NAME=insane-stays-backend-asg
 BACKEND_HEALTHCHECK_URL=https://api.example.com
 ```
 
-Configure this GitHub repository secret:
+Configure these GitHub repository secrets:
 
 ```text
-AWS_DEPLOY_ROLE_ARN=arn:aws:iam::<account-id>:role/<github-deploy-role>
-```
-
-For the current AWS account, the deployment role ARN is:
-
-```text
-arn:aws:iam::812299241699:role/insane-stays-github-deploy-role
+AWS_ACCESS_KEY_ID=<dedicated-deployment-user-access-key-id>
+AWS_SECRET_ACCESS_KEY=<dedicated-deployment-user-secret-access-key>
 ```
 
 Every push to `main` that changes `backend/**` will build and push a commit-tagged
 image, deploy it through SSM to all `InService` Auto Scaling instances, and call
 `/api/health` after deployment.
 
-The GitHub role is trusted only by the `main` branch of the team repository and
-does not use a long-lived AWS access key.
+The deployment user credentials are long-lived secrets. Do not reuse personal
+AWS credentials, and rotate or revoke them when the project is complete.
 
 ## Runtime configuration
 

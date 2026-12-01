@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: backend-production
@@ -33,19 +32,22 @@ jobs:
           ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
           BACKEND_ASG_NAME: ${{ vars.BACKEND_ASG_NAME }}
           BACKEND_HEALTHCHECK_URL: ${{ vars.BACKEND_HEALTHCHECK_URL }}
-          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           test -n "$AWS_REGION" || { echo "Missing repository variable: AWS_REGION"; exit 1; }
           test -n "$ECR_REPOSITORY" || { echo "Missing repository variable: ECR_REPOSITORY"; exit 1; }
           test -n "$BACKEND_ASG_NAME" || { echo "Missing repository variable: BACKEND_ASG_NAME"; exit 1; }
           test -n "$BACKEND_HEALTHCHECK_URL" || { echo "Missing repository variable: BACKEND_HEALTHCHECK_URL"; exit 1; }
-          test -n "$AWS_DEPLOY_ROLE_ARN" || { echo "Missing repository secret: AWS_DEPLOY_ROLE_ARN"; exit 1; }
+          test -n "$AWS_ACCESS_KEY_ID" || { echo "Missing repository secret: AWS_ACCESS_KEY_ID"; exit 1; }
+          test -n "$AWS_SECRET_ACCESS_KEY" || { echo "Missing repository secret: AWS_SECRET_ACCESS_KEY"; exit 1; }
 
-      - name: Configure AWS credentials with OIDC
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
       - name: Log in to Amazon ECR
         id: ecr
