@@ -116,7 +116,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 | Frontend Hosting | AWS Amplify — static build of `frontend/dist`, SPA rewrites, HSTS header ([amplify.yml](amplify.yml)) | |
 | Backend Hosting | Docker container (`node:22-alpine`) on AWS — intended to run behind an Auto Scaling EC2 cluster + Load Balancer ([Dockerfile](backend/Dockerfile)) | |
 | CI/CD | GitHub Actions | |
-| Testing | _TODO_ | |
+| Testing | GitHub Actions: frontend lint/build and backend Docker image validation | |
 
 ---
 
@@ -124,11 +124,11 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 
 ### Component Diagram
 
-> **TODO:** Add `docs/diagrams/component-diagram.png` and embed it here.
+> **Remaining submission item:** Add `docs/diagrams/component-diagram.png` and embed it here.
 
 ### Deployment Diagram
 
-> **TODO:** Add `docs/diagrams/deployment-diagram.png` and embed it here.
+> **Remaining submission item:** Add `docs/diagrams/deployment-diagram.png` and embed it here.
 > Must show: AWS Amplify serving the built frontend (`amplify.yml`), the
 > backend running from its Docker image (`backend/Dockerfile`, port 5001)
 > on the auto-scaled EC2 cluster, the load balancer in front of it, and the

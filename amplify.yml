@@ -4,6 +4,7 @@ frontend:
     preBuild:
       commands:
         - cd frontend && npm ci
+        - test -n "$VITE_API_URL" || (echo "VITE_API_URL must be configured in Amplify environment variables" && exit 1)
     build:
       commands:
         - cd frontend && npm run build
