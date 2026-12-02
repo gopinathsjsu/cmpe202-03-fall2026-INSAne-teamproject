@@ -1,6 +1,6 @@
 # INSAne
 
-> **TODO:** One-sentence description of the app.
+> Insane Stays lets customers search and book vacation rentals on a map, hosts list and manage their properties, and admins approve what goes live.
 
 An end-to-end vacation rental booking and management platform (similar to Airbnb), built for CS 202 — Software Engineering.
 
@@ -76,13 +76,14 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Search rentals by date, time, # guests, duration, availability
 - [x] Optional search filters: city / state / zip code
 - [x] Address search via Google Maps integration
-- [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, and reviews & ratings are live; video, cost-based sorting, and "# of times booked today" are not yet implemented
+- [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, reviews & ratings, and the "booked today" count are live; video and cost-based sorting are not yet implemented
 - [x] View listing locations on Google Maps
 - [x] See nearby hospitals, pharmacies, schools, and grocery stores on each listing — found automatically from the listing's address ([details](docs/google-maps-setup.md#how-it-works))
 - [x] Book a stay (max. 14 days)
 - [x] Cancel a booking
 - [x] Submit reviews and ratings on past bookings
 - [x] Message a host about a listing (added post-MVP — in-app inbox)
+- [x] Save listings to a wishlist (added post-MVP)
 
 ### 🏠 Host
 
@@ -102,7 +103,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Approve new rentals for inclusion on the app
 - [ ] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, across all listings
 
-> Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `main` @ `0ad3ec7`.
+> Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `develop` @ `077e86b`.
 
 ---
 
@@ -113,11 +114,11 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 | Frontend | React.js | |
 | Backend | Node.js | |
 | Database | PostgreSQL | |
-| External APIs | Google Maps JavaScript, Geocoding & Places API ([setup](docs/google-maps-setup.md)) | |
-| Frontend Hosting | AWS Amplify — static build of `frontend/dist`, SPA rewrites, HSTS header ([amplify.yml](amplify.yml)) | |
+| External APIs | Google Maps JavaScript, Geocoding & Places API, with OpenStreetMap (Nominatim, Overpass) as a free fallback ([setup](docs/google-maps-setup.md)) | Suhail Tailor |
+| Frontend Hosting | AWS S3 + CloudFront — static build of `frontend/dist`, deployed by GitHub Actions ([workflow](.github/workflows/deploy-frontend.yml), [setup](docs/frontend-s3-cloudfront-deployment.md)) | |
 | Backend Hosting | Docker container (`node:22-alpine`) on AWS — intended to run behind an Auto Scaling EC2 cluster + Load Balancer ([Dockerfile](backend/Dockerfile)) | |
 | CI/CD | GitHub Actions | |
-| Testing | GitHub Actions: frontend lint/build and backend Docker image validation | |
+| Testing | GitHub Actions: frontend lint/build, backend unit tests (Node built-in test runner, `npm test` in `backend/`), and backend Docker image validation | |
 
 ---
 
@@ -134,6 +135,27 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 > backend running from its Docker image (`backend/Dockerfile`, port 5001)
 > on the auto-scaled EC2 cluster, the load balancer in front of it, and the
 > PostgreSQL database tier.
+
+### Google Maps Integration Flow
+
+```mermaid
+flowchart LR
+    Host[Host saves listing] --> API[Backend API]
+    API --> Save[(PostgreSQL)]
+    API -. background .-> Geo{Geocoding}
+    Geo -->|key set, under daily limit| G[Google Geocoding API]
+    Geo -->|no key, limit reached, or Google fails| N[OpenStreetMap Nominatim]
+    Geo --> Coords[Store latitude / longitude]
+    Coords --> Near{Nearby places}
+    Near -->|Google available| P[Google Places API]
+    Near -->|otherwise| O[OpenStreetMap Overpass]
+    Near --> Save
+    Customer[Customer] --> Web[React frontend]
+    Web --> JS[Google Maps JavaScript API]
+    Web --> API
+```
+
+Saving a listing never waits on Google: the address is geocoded in the background, and the nearby hospitals, pharmacies, schools, and grocery stores are looked up right after. Details are in [docs/google-maps-setup.md](docs/google-maps-setup.md).
 
 ### Database Schema
 
@@ -153,8 +175,13 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 
 ## Design Decisions
 
-> **TODO:** Record the significant choices and the reasoning behind each — stack selection, authentication and role handling, API structure, data model, and deployment topology.
+> **TODO:** Record the remaining choices and the reasoning behind each — stack selection, authentication and role handling, API structure, data model, and deployment topology. The rows below cover the Google Maps component.
 
 | Decision | Rationale | Alternatives Considered |
 |----------|-----------|------------------------|
-| | | |
+| Use Google Maps, Geocoding, and Places APIs for location features | The requirements call for Google Maps integration and address search | Mapbox, Amazon Location Service |
+| Fall back to OpenStreetMap (Nominatim for geocoding, Overpass for nearby places) when Google is unavailable | Listings still get coordinates, and search and nearby places keep working if the key is missing, the quota is used, or Google fails | Skip location features without a key |
+| Cap the backend's own Google calls per day (`GOOGLE_DAILY_LIMIT`, default 100), counted in memory | Google does not allow a daily quota cap on every API for this account, and an in-memory counter needs no extra table; with several servers the effective cap is the limit times the number of servers | Count calls in the database, rely only on Google's quota |
+| Use separate Google keys for the server (Geocoding, Places) and the browser (Maps JavaScript, Places) in deployment | The browser key ships in public JavaScript, so it can be limited to our site, while the server key stays private (local development may share one key) | One shared key |
+| Geocode in the background when a listing is saved | A host can always save a listing, even if Google is slow, down, or the address is not found | Geocode before saving |
+| Round public coordinates to 2 decimal places (about 1 km) and show a circle instead of a pin | The exact address is never sent to the public, so a listing's precise location stays private | Show exact pins |
