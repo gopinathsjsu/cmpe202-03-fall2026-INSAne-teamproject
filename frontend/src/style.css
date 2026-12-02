@@ -416,6 +416,17 @@ img {
   font-size: 18px;
 }
 
+.cost-rating {
+  font-size: 13px;
+  color: #717171;
+  margin: 4px 0;
+}
+
+.cost-rating-symbols {
+  font-weight: 700;
+  color: #222;
+}
+
 .book-button {
   background: #ff385c;
   color: #fff;

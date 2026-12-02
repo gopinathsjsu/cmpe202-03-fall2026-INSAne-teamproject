@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import WishlistButton from "./WishlistButton";
 import BookedTodayBadge from "./BookedTodayBadge";
+import { getCostRating } from "../utils/costRating";
 
 // ==========================================
 // HELPER: FORMAT PRICE
@@ -48,6 +49,7 @@ export default function PropertyCard({ property }) {
   const bedrooms = Number(property.bedrooms) || 1;
 
   const propertyUrl = `/properties/${property.id}`;
+  const costRating = getCostRating(property.price_per_night);
 
   return (
     <article className="property-card">
@@ -98,6 +100,20 @@ export default function PropertyCard({ property }) {
         <p className="property-name">
           {property.city}, {property.state}
         </p>
+
+        {/* COST RATING ($ / $$ / $$$) */}
+        {costRating && (
+          <p className="cost-rating">
+            <span
+              className="cost-rating-symbols"
+              aria-label={`${costRating.label} price`}
+            >
+              {costRating.symbols}
+            </span>
+            {" · "}
+            {costRating.label}
+          </p>
+        )}
 
         {/* BOOKINGS MADE TODAY */}
         <BookedTodayBadge count={property.booked_today} />
