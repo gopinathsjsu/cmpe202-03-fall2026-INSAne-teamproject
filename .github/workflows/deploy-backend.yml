@@ -63,6 +63,11 @@ jobs:
           docker build --tag "$IMAGE_URI" --tag "$REGISTRY/$ECR_REPOSITORY:latest" ./backend
           docker push "$IMAGE_URI"
           # New instances launched by the Auto Scaling group boot from :latest.
+          # The repository's tags are immutable, so remove the old :latest tag
+          # first (the image itself keeps its commit tag), then push the new one.
+          aws ecr batch-delete-image \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag=latest > /dev/null
           docker push "$REGISTRY/$ECR_REPOSITORY:latest"
           echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
 
