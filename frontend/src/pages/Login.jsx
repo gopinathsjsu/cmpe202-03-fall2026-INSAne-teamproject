@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/auth";
+import { afterLoginPath } from "../utils/account";
 
 export default function Login({ onLogin }) {
   const navigate = useNavigate();
@@ -44,14 +45,9 @@ export default function Login({ onLogin }) {
         onLogin(user);
       }
 
-      // Redirect based on account role
-      if (user.role === "admin") {
-        navigate("/admin");
-      } else if (user.role === "host") {
-        navigate("/host");
-      } else {
-        navigate("/dashboard");
-      }
+      // Admins go to the admin dashboard; everyone
+      // else goes to the main page.
+      navigate(afterLoginPath(user), { replace: true });
 
     } catch (err) {
       console.error("Login error:", err);

@@ -1,27 +1,15 @@
-import { Link, useNavigate } from "react-router-dom";
-import { logoutUser } from "../services/auth";
+import { Link } from "react-router-dom";
+import { logoutAndGoHome } from "../services/auth";
+import AccountMenu from "./AccountMenu";
 
-export default function Navbar({ user, onLogout }) {
-  const navigate = useNavigate();
+export default function Navbar({ user }) {
 
   // ==========================================
   // HANDLE LOGOUT
   // ==========================================
   const handleLogout = () => {
-    logoutUser();
-    onLogout();
-    navigate("/");
+    logoutAndGoHome();
   };
-
-  // ==========================================
-  // DASHBOARD PATH BASED ON ROLE
-  // ==========================================
-  const dashboardPath =
-    user?.role === "host"
-      ? "/host"
-      : user?.role === "admin"
-      ? "/admin"
-      : "/dashboard";
 
   // ==========================================
   // RENDER NAVBAR
@@ -39,10 +27,6 @@ export default function Navbar({ user, onLogout }) {
 
         {user ? (
           <>
-            <Link to={dashboardPath}>
-              Dashboard
-            </Link>
-
             {/* CUSTOMER NAVIGATION */}
             {user.role === "customer" && (
               <>
@@ -98,19 +82,8 @@ export default function Navbar({ user, onLogout }) {
               </>
             )}
 
-            {/* LOGGED-IN USER */}
-            <span className="navbar-user">
-              Hi, {user.name?.split(" ")[0] || "Guest"}
-            </span>
-
-            {/* LOGOUT */}
-            <button
-              type="button"
-              className="outline-btn"
-              onClick={handleLogout}
-            >
-              Logout
-            </button>
+            {/* LOGGED-IN USER: avatar, name, account menu */}
+            <AccountMenu user={user} onLogout={handleLogout} />
           </>
         ) : (
           <>
