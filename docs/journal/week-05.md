@@ -1,0 +1,35 @@
+# Week 5 — 9 Nov – 15 Nov (Sprint 3)
+
+## Weekly Scrum Report
+
+### Suhail Tailor
+
+- **Worked on / completed:** Planning and discussion with the team. Continued the geocoding work.
+- **Planning next:** Get the Google Cloud account and API key working.
+- **Blocked waiting on a teammate:** Nothing from a teammate. Still waiting on the Google API key, which is outside the team.
+
+### Ishita Prakash
+
+- **Worked on / completed:** _TODO: add._
+- **Planning next:** _TODO: add._
+- **Blocked waiting on a teammate:** _TODO: add._
+
+### Navaneeth Puklath
+
+- **Worked on / completed:** Added AWS deployment configuration.
+- **Planning next:** _TODO: add._
+- **Blocked waiting on a teammate:** _TODO: add._
+
+### Alice Dao
+
+- **Worked on / completed:** _TODO: add._
+- **Planning next:** _TODO: add._
+- **Blocked waiting on a teammate:** _TODO: add._
+
+## Sprint Backlog
+
+See [sprint-backlog.md](sprint-backlog.md).
+
+## Burndown
+
+See [burndown.md](burndown.md).

@@ -140,7 +140,7 @@ export default function PropertyMap({
             gmpClickable: true,
           });
 
-          marker.addListener("gmp-click", () => {
+          marker.addEventListener("gmp-click", () => {
             onSelectRef.current?.(property);
           });
 

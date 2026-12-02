@@ -459,10 +459,47 @@ function validateNearbyQuery(query) {
 }
 
 // ==========================================
+// LISTING FILTERS
+// ?city=Austin&state=TX&zip=78704
+// City and state ignore letter case; ZIP must match.
+// Blank values are ignored.
+// ==========================================
+function buildListingFilters(query) {
+  const conditions = [];
+  const values = [];
+
+  const text = (value) =>
+    typeof value === "string" ? value.trim() : "";
+
+  const city = text(query?.city);
+  const state = text(query?.state);
+  const zip = text(query?.zip);
+
+  if (city) {
+    values.push(city);
+    conditions.push(`LOWER(city) = LOWER($${values.length})`);
+  }
+
+  if (state) {
+    values.push(state);
+    conditions.push(`LOWER(state) = LOWER($${values.length})`);
+  }
+
+  if (zip) {
+    values.push(zip);
+    conditions.push(`zip_code = $${values.length}`);
+  }
+
+  return { conditions, values };
+}
+
+// ==========================================
 // GET /api/properties
 // PUBLIC: APPROVED PROPERTIES
+// Optional ?city&state&zip filters the list.
 // Optional ?lat&lng&radius returns only
-// properties within radius miles, nearest first.
+// properties within radius miles, nearest first
+// (the city, state and zip filters do not apply).
 // ==========================================
 const getApprovedProperties = async (req, res) => {
   try {
@@ -482,11 +519,15 @@ const getApprovedProperties = async (req, res) => {
       });
     }
 
+    const filters = buildListingFilters(req.query);
+
     const result = await pool.query(
       `SELECT ${publicColumns}
        FROM properties
        WHERE status = 'approved'
-       ORDER BY created_at DESC, id DESC`
+       ${filters.conditions.map((c) => `AND ${c}`).join("\n       ")}
+       ORDER BY created_at DESC, id DESC`,
+      filters.values
     );
 
     return res.status(200).json({
@@ -869,6 +910,7 @@ const getPropertyNearbyPlaces = async (req, res) => {
 };
 
 module.exports = {
+  buildListingFilters,
   createProperty,
   getMyProperties,
   getApprovedProperties,

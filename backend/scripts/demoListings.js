@@ -11,7 +11,28 @@ const DEMO_HOST = {
   password: "DemoPass123!",
 };
 
-const DEMO_LISTINGS = [
+// Photos from Unsplash (free to use). Keyed by listing title.
+const PHOTO_IDS = {
+  "Downtown San Jose Loft": "1783990349147-906f62b882c1",
+  "Union Square Studio": "1628592102751-ba83b0314276",
+  "Santa Cruz Beach House": "1730005523015-422bd53dda0b",
+  "Lake Merritt Bungalow": "1562925246-25f01be5471c",
+  "Hollywood Hills Retreat": "1771749607057-17163af1f0f3",
+  "Gaslamp Quarter Condo": "1738168246881-40f35f8aba0a",
+  "South Congress Bungalow": "1759355787127-a9119f68204c",
+  "Pike Place Apartment": "1682184805271-11671b7ecf4c",
+  "Pearl District Loft": "1704428381312-0579346a779c",
+  "Brooklyn Brownstone Room": "1638454795595-0a0abf68614d",
+  "Miami Beach Penthouse": "1776363116182-51694a04a1d5",
+  "French Quarter Courtyard Suite": "1603072845032-7b5bd641a82a",
+};
+
+const photoUrl = (id) =>
+  id
+    ? `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1000&q=80`
+    : undefined;
+
+const LISTINGS = [
   {
     title: "Downtown San Jose Loft",
     description: "Bright loft a short walk from San Jose State University and the SAP Center.",
@@ -158,6 +179,11 @@ const DEMO_LISTINGS = [
   },
 ];
 
+const DEMO_LISTINGS = LISTINGS.map((listing) => ({
+  ...listing,
+  imageUrl: photoUrl(PHOTO_IDS[listing.title]),
+}));
+
 // Returns a list of problems with one listing.
 // An empty list means the listing is fine.
 function validateListing(listing) {
@@ -172,6 +198,10 @@ function validateListing(listing) {
 
   if (!/^[A-Z]{2}$/.test(listing?.state || "")) {
     problems.push(`${label}: state must be a 2-letter code`);
+  }
+
+  if (!/^https:\/\/\S+$/.test(listing?.imageUrl || "")) {
+    problems.push(`${label}: imageUrl must be an https link`);
   }
 
   if (!/^\d{5}$/.test(listing?.zipCode || "")) {
