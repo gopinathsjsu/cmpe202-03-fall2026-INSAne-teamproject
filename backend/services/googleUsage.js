@@ -16,7 +16,14 @@ let warnedToday = false;
 const today = () => new Date().toISOString().slice(0, 10);
 
 function dailyLimit() {
-  const value = Number(process.env.GOOGLE_DAILY_LIMIT);
+  const raw = process.env.GOOGLE_DAILY_LIMIT;
+
+  // A blank value means "not set", not zero.
+  if (raw === undefined || raw.trim() === "") {
+    return DEFAULT_DAILY_LIMIT;
+  }
+
+  const value = Number(raw);
 
   return Number.isInteger(value) && value >= 0
     ? value
