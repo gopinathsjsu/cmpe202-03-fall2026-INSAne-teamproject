@@ -71,3 +71,34 @@ export async function getBackendProperties(nearby) {
     ? data
     : data.properties || [];
 }
+
+// ==========================================
+// GET NEARBY PLACES FOR A PROPERTY
+// Hospitals, pharmacies, schools, and grocery
+// stores found automatically by the backend.
+// Resolves to { status, places }.
+// ==========================================
+export async function getPropertyNearbyPlaces(id) {
+  let response;
+
+  try {
+    response = await fetch(
+      `${API_URL}/${encodeURIComponent(id)}/nearby`
+    );
+  } catch {
+    throw new Error("Failed to connect to the backend.");
+  }
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to retrieve nearby places."
+    );
+  }
+
+  return {
+    status: data.status || "ok",
+    places: Array.isArray(data.places) ? data.places : [],
+  };
+}

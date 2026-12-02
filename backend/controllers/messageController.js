@@ -449,9 +449,88 @@ async function markMessagesRead(req, res) {
   }
 }
 
+// ==========================================
+// GET /api/messages/search?q=keyword
+// CUSTOMER/HOST: SEARCH OWN MESSAGES
+// Case-insensitive substring match on message text,
+// limited to conversations the user is part of.
+// ==========================================
+const SEARCH_MIN_LENGTH = 2;
+const SEARCH_MAX_LENGTH = 100;
+const SEARCH_RESULT_LIMIT = 50;
+
+async function searchMessages(req, res) {
+  try {
+    const query =
+      typeof req.query.q === "string"
+        ? req.query.q.trim()
+        : "";
+
+    if (query.length < SEARCH_MIN_LENGTH) {
+      return res.status(200).json({ results: [] });
+    }
+
+    if (query.length > SEARCH_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `Search must be ${SEARCH_MAX_LENGTH} characters or fewer`
+      });
+    }
+
+    // Treat %, _ and \ in the search as literal characters.
+    const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+
+    const result = await pool.query(
+      `SELECT
+         m.id,
+         m.conversation_id,
+         m.sender_id,
+         m.message_text,
+         m.created_at,
+
+         c.property_id,
+         p.title AS property_title,
+         customer.name AS customer_name,
+         host.name AS host_name
+
+       FROM messages m
+
+       JOIN conversations c
+         ON c.id = m.conversation_id
+
+       JOIN properties p
+         ON p.id = c.property_id
+
+       JOIN users customer
+         ON customer.id = c.customer_id
+
+       JOIN users host
+         ON host.id = c.host_id
+
+       WHERE (c.customer_id = $1 OR c.host_id = $1)
+         AND m.message_text ILIKE $2 ESCAPE '\\'
+
+       ORDER BY m.created_at DESC, m.id DESC
+       LIMIT $3`,
+      [req.user.id, pattern, SEARCH_RESULT_LIMIT]
+    );
+
+    return res.status(200).json({
+      results: result.rows
+    });
+
+  } catch (error) {
+    console.error("Search messages error:", error);
+
+    return res.status(500).json({
+      message: "Failed to search messages"
+    });
+  }
+}
+
 module.exports = {
   startConversation,
   getConversations,
+  searchMessages,
   getMessages,
   sendMessage,
   markMessagesRead

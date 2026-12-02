@@ -78,6 +78,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Address search via Google Maps integration
 - [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, and reviews & ratings are live; video, cost-based sorting, and "# of times booked today" are not yet implemented
 - [x] View listing locations on Google Maps
+- [x] See nearby hospitals, pharmacies, schools, and grocery stores on each listing — found automatically from the listing's address ([details](docs/google-maps-setup.md#how-it-works))
 - [x] Book a stay (max. 14 days)
 - [x] Cancel a booking
 - [x] Submit reviews and ratings on past bookings

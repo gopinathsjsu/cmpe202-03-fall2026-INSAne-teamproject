@@ -5,6 +5,7 @@ const {
   getMyProperties,
   getApprovedProperties,
   getPropertyById,
+  getPropertyNearbyPlaces,
   updateProperty,
   deleteProperty
 } = require("../controllers/propertyController");
@@ -65,5 +66,9 @@ router.delete(
 
 // Retrieve one approved property
 router.get("/:id", getPropertyById);
+
+// Nearby hospitals, pharmacies, schools, and
+// grocery stores for one approved property
+router.get("/:id/nearby", getPropertyNearbyPlaces);
 
 module.exports = router;

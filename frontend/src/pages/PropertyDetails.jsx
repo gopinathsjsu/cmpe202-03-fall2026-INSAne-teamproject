@@ -26,6 +26,7 @@ import {
 } from "../services/googleMaps";
 
 import PropertyMap from "../components/PropertyMap";
+import NearbyPlaces from "../components/NearbyPlaces";
 
 // ==========================================
 // HELPER: GET TODAY'S DATE
@@ -665,6 +666,14 @@ export default function PropertyDetails() {
                 </p>
               </>
             )}
+
+          {/* ==================================
+              NEARBY PLACES (found automatically)
+          ================================== */}
+          <NearbyPlaces
+            key={property.id}
+            propertyId={property.id}
+          />
 
           {/* ==================================
               GUEST REVIEWS AND RATINGS

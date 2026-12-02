@@ -2,6 +2,9 @@ const { pool } = require("../config/db");
 const {
   queuePropertyLocationUpdate,
 } = require("../services/propertyLocationService");
+const {
+  getNearbyPlaces,
+} = require("../services/propertyNearbyPlacesService");
 
 // ==========================================
 // VALIDATION HELPERS
@@ -790,11 +793,66 @@ const deleteProperty = async (req, res) => {
 // ==========================================
 // EXPORT ALL PROPERTY CONTROLLERS
 // ==========================================
+// ==========================================
+// GET NEARBY PLACES FOR A PROPERTY
+// GET /api/properties/:id/nearby
+// Hospitals, pharmacies, schools, and grocery
+// stores found automatically from the listing's
+// location. Public, approved listings only.
+// ==========================================
+const getPropertyNearbyPlaces = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isPositiveId(id)) {
+      return res.status(400).json({
+        message: "Invalid property ID",
+      });
+    }
+
+    const exists = await pool.query(
+      `SELECT 1
+       FROM properties
+       WHERE id = $1
+         AND status = 'approved'`,
+      [id]
+    );
+
+    if (exists.rows.length === 0) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
+
+    const { status, places } = await getNearbyPlaces(id);
+
+    return res.status(200).json({
+      status,
+      places: places.map((place) => ({
+        category: place.category,
+        name: place.name,
+        address: place.address,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        distanceMiles: place.distance_miles,
+      })),
+    });
+
+  } catch (error) {
+    console.error("Get nearby places error:", error);
+
+    return res.status(500).json({
+      message: "Failed to retrieve nearby places",
+    });
+  }
+};
+
 module.exports = {
   createProperty,
   getMyProperties,
   getApprovedProperties,
   getPropertyById,
+  getPropertyNearbyPlaces,
   updateProperty,
   deleteProperty,
 };

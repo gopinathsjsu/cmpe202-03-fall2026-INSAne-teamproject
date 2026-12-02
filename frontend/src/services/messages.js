@@ -144,3 +144,22 @@ export async function markMessagesRead(
     }
   );
 }
+
+// ==========================================
+// CUSTOMER / HOST: SEARCH MESSAGES
+// ==========================================
+export async function searchMessages(
+  query,
+  token,
+  signal
+) {
+  const data = await messagingRequest(
+    `/search?q=${encodeURIComponent(query)}`,
+    token,
+    { signal }
+  );
+
+  return Array.isArray(data.results)
+    ? data.results
+    : [];
+}

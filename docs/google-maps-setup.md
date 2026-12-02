@@ -9,6 +9,7 @@ The app uses Google Maps for:
 | Address autocomplete for hosts (fills city/state/ZIP) | Add / Edit Listing | Places API (New) |
 | Map of search results with price pins | Home page | Maps JavaScript API |
 | Approximate-area map on each listing | Listing page | Maps JavaScript API |
+| Nearby hospitals, pharmacies, schools, grocery stores | Listing page (found by backend) | Places API (New), falls back to OpenStreetMap |
 
 Everything works without keys: maps and suggestions are simply hidden, and
 search falls back to matching city, state, or ZIP text.
@@ -23,7 +24,7 @@ search falls back to matching city, state, or ZIP text.
    - **Maps JavaScript API**
    - **Places API (New)**
 3. Under **APIs & Services → Credentials**, create two API keys:
-   - **Server key**: restrict to *Geocoding API*. If the backend has a fixed
+   - **Server key**: restrict to *Geocoding API* and *Places API (New)*. If the backend has a fixed
      IP (e.g. the EC2 NAT / Elastic IP), add it under application restrictions.
    - **Browser key**: restrict to *Maps JavaScript API* and *Places API (New)*,
      and under *Websites* add `http://localhost:5173/*` and the deployed
@@ -82,3 +83,20 @@ New and edited listings are geocoded automatically when saved.
   returns approved listings within `radius` miles (default 25, max 100),
   nearest first, each with `distance_miles`. Invalid values return `400` with
   a JSON `message`.
+- **Nearby places:** `GET /api/properties/:id/nearby` returns up to 3 of each
+  of the closest hospitals, pharmacies, schools, and grocery stores, e.g.
+  `{ "status": "ok", "places": [{ "category": "pharmacy", "name": "CVS",
+  "address": "...", "latitude": 30.26, "longitude": -97.74,
+  "distanceMiles": 0.2 }] }`. Hosts never enter these: they are looked up
+  automatically right after a listing is geocoded, and on first view for
+  older listings. Results are stored in `property_nearby_places` and
+  refreshed every 30 days. The backend uses Google Places when
+  `GOOGLE_MAPS_SERVER_KEY` is set and OpenStreetMap (Overpass API, free, no
+  key, but often slow) otherwise or if Google fails. `status` is `pending`
+  while a slow lookup is still running (the page asks again), `no_location`
+  when the listing has no coordinates, and `unavailable` when every provider
+  failed. Set up the table once per database:
+
+  ```
+  psql -d insane_stays -f backend/database/create_property_nearby_places.sql
+  ```

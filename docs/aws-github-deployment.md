@@ -115,6 +115,7 @@ Run the SQL migrations against RDS once, in this order:
 3. `backend/database/add_property_schedule.sql`
 4. `backend/database/create_reviews.sql`
 5. `backend/database/create_messaging.sql`
+6. `backend/database/create_property_nearby_places.sql`
 
 Do not put the RDS endpoint, database password, or migration dump in the GitHub
 repository.

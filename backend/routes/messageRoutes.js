@@ -3,6 +3,7 @@ const express = require("express");
 const {
   startConversation,
   getConversations,
+  searchMessages,
   getMessages,
   sendMessage,
   markMessagesRead
@@ -33,6 +34,16 @@ router.get(
   authenticate,
   authorize("customer", "host"),
   getConversations
+);
+
+// ==========================================
+// CUSTOMER / HOST: SEARCH MESSAGES
+// ==========================================
+router.get(
+  "/search",
+  authenticate,
+  authorize("customer", "host"),
+  searchMessages
 );
 
 // ==========================================

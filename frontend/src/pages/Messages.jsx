@@ -1,6 +1,13 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import {
+  MessageCircle,
+  RefreshCw,
+  Search,
+  SendHorizontal,
+  X,
+} from "lucide-react";
 
 import {
   getAuthToken,
@@ -12,23 +19,141 @@ import {
   getMessages,
   sendMessage,
   markMessagesRead,
+  searchMessages,
 } from "../services/messages";
+
+const MAX_MESSAGE_LENGTH = 2000;
+const SHOW_COUNTER_AT = 1800;
+const SEARCH_MIN_LENGTH = 2;
+const SEARCH_DEBOUNCE_MS = 250;
+
+// ==========================================
+// SEARCH HELPERS
+// ==========================================
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Wrap every case-insensitive match of `term` in <mark>.
+function highlightText(text, term) {
+  if (!text || !term) return text;
+
+  const parts = String(text).split(
+    new RegExp(`(${escapeRegExp(term)})`, "gi")
+  );
+
+  if (parts.length === 1) return text;
+
+  const lowerTerm = term.toLowerCase();
+
+  return parts.map((part, index) =>
+    part.toLowerCase() === lowerTerm ? (
+      <mark key={index} className="search-hit">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
+
+// Short excerpt centred on the first match.
+function makeSnippet(text, term, before = 30, after = 70) {
+  const value = String(text || "").replace(/\s+/g, " ");
+  const index = value.toLowerCase().indexOf(term.toLowerCase());
+
+  if (index === -1) return value.slice(0, before + after);
+
+  let start = Math.max(0, index - before);
+  let end = Math.min(
+    value.length,
+    index + term.length + after
+  );
+
+  // Don't cut words in half at either edge.
+  if (start > 0) {
+    const space = value.indexOf(" ", start);
+    if (space !== -1 && space < index) start = space + 1;
+  }
+
+  if (end < value.length) {
+    const space = value.lastIndexOf(" ", end);
+    if (space > index + term.length) end = space;
+  }
+
+  return `${start > 0 ? "…" : ""}${value.slice(start, end)}${
+    end < value.length ? "…" : ""
+  }`;
+}
+
+function includesTerm(value, term) {
+  return String(value || "")
+    .toLowerCase()
+    .includes(term.toLowerCase());
+}
 
 // ==========================================
 // HELPERS
 // ==========================================
-function formatMessageTime(value) {
-  if (!value) return "";
+function toDate(value) {
+  if (!value) return null;
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) return "";
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
-  return date.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
+function isSameDay(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+// "3:04 PM"
+function formatClockTime(value) {
+  const date = toDate(value);
+  if (!date) return "";
+
+  return date.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
+  });
+}
+
+// Inbox list: time if today, otherwise "Nov 28".
+function formatListTime(value) {
+  const date = toDate(value);
+  if (!date) return "";
+
+  if (isSameDay(date, new Date())) {
+    return formatClockTime(value);
+  }
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+// Divider in the chat: "Today", "Yesterday", or "Thu, Nov 28".
+function formatDayLabel(date) {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (isSameDay(date, today)) return "Today";
+  if (isSameDay(date, yesterday)) return "Yesterday";
+
+  return date.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year:
+      date.getFullYear() === today.getFullYear()
+        ? undefined
+        : "numeric",
   });
 }
 
@@ -38,6 +163,10 @@ function getOtherPerson(conversation, role) {
   }
 
   return conversation.host_name || "Host";
+}
+
+function getInitial(name) {
+  return (name || "?").trim().charAt(0).toUpperCase() || "?";
 }
 
 // ==========================================
@@ -68,6 +197,25 @@ export default function Messages() {
   const [inboxError, setInboxError] = useState("");
   const [messageError, setMessageError] = useState("");
   const [sendError, setSendError] = useState("");
+
+  const historyRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  // Search state
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState({
+    term: "",
+    results: [],
+    error: "",
+  });
+  const [targetMessageId, setTargetMessageId] =
+    useState(null);
+
+  const searchTerm = searchOpen ? searchQuery.trim() : "";
+  const isSearching = searchTerm.length >= SEARCH_MIN_LENGTH;
+  const searchPending =
+    isSearching && searchResults.term !== searchTerm;
 
   // ==========================================
   // LOAD INBOX
@@ -146,16 +294,109 @@ export default function Messages() {
     loadSelectedMessages(selectedId);
   }, [selectedId, loadSelectedMessages]);
 
+  // Keep the newest message in view, or the message
+  // picked from search results.
+  useEffect(() => {
+    const history = historyRef.current;
+
+    if (!history) return;
+
+    if (targetMessageId) {
+      const target = history.querySelector(
+        `[data-message-id="${targetMessageId}"]`
+      );
+
+      if (target) {
+        history.scrollTop =
+          target.offsetTop -
+          history.clientHeight / 2 +
+          target.offsetHeight / 2;
+        return;
+      }
+    }
+
+    history.scrollTop = history.scrollHeight;
+  }, [messages, loadingMessages, targetMessageId]);
+
+  // ==========================================
+  // SEARCH MESSAGES (debounced)
+  // ==========================================
+  useEffect(() => {
+    if (!isSearching || !token) return;
+
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchMessages(
+          searchTerm,
+          token,
+          controller.signal
+        );
+
+        if (!controller.signal.aborted) {
+          setSearchResults({
+            term: searchTerm,
+            results,
+            error: "",
+          });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSearchResults({
+            term: searchTerm,
+            results: [],
+            error: error.message || "Search failed.",
+          });
+        }
+      }
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isSearching, searchTerm, token]);
+
+  function openSearch() {
+    setSearchOpen(true);
+    // Focus after the input renders.
+    setTimeout(() => searchInputRef.current?.focus(), 0);
+  }
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setSearchQuery("");
+    setTargetMessageId(null);
+  }
+
+  function handleSearchKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeSearch();
+    }
+  }
+
   // ==========================================
   // CHANGE CONVERSATION
   // ==========================================
-  function selectConversation(id) {
+  function selectConversation(id, messageId = null) {
+    setTargetMessageId(messageId);
+
+    if (String(id) === String(selectedId)) {
+      return;
+    }
+
     setDraft("");
     setSendError("");
 
-    setSearchParams({
-      conversation: String(id),
-    });
+    // Replace instead of push, so switching conversations
+    // doesn't fill history: the browser's Back button leaves
+    // the inbox instead of stepping through past chats.
+    setSearchParams(
+      { conversation: String(id) },
+      { replace: true }
+    );
   }
 
   // ==========================================
@@ -172,6 +413,7 @@ export default function Messages() {
 
     setSendError("");
     setSending(true);
+    setTargetMessageId(null);
 
     try {
       await sendMessage(
@@ -192,6 +434,18 @@ export default function Messages() {
     }
   }
 
+  // Enter sends, Shift+Enter adds a new line.
+  function handleComposerKeyDown(event) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   // ==========================================
   // AUTHENTICATION CHECK
   // ==========================================
@@ -202,16 +456,19 @@ export default function Messages() {
   ) {
     return (
       <main className="messages-page">
-        <h1>Messages</h1>
+        <div className="messages-empty messages-empty--page">
+          <MessageCircle size={40} aria-hidden="true" />
+          <h1>Messages</h1>
 
-        <p>
-          Please log in as a customer or host
-          to access messaging.
-        </p>
+          <p>
+            Please log in as a customer or host
+            to access messaging.
+          </p>
 
-        <Link to="/login">
-          Go to Login
-        </Link>
+          <Link to="/login" className="primary-btn">
+            Go to Login
+          </Link>
+        </div>
       </main>
     );
   }
@@ -221,30 +478,117 @@ export default function Messages() {
       (item) => String(item.id) === String(selectedId)
     );
 
-  const inboxPath =
-    user.role === "host" ? "/host" : "/dashboard";
+  const otherPerson = currentConversation
+    ? getOtherPerson(currentConversation, user.role)
+    : "";
+
+  const composerDisabled =
+    sending ||
+    loadingMessages ||
+    !activeConversation ||
+    !!messageError;
+
+  const matchingConversations = isSearching
+    ? conversations.filter(
+        (conversation) =>
+          includesTerm(
+            getOtherPerson(conversation, user.role),
+            searchTerm
+          ) ||
+          includesTerm(conversation.property_title, searchTerm) ||
+          includesTerm(conversation.last_message, searchTerm)
+      )
+    : conversations;
+
+  function renderConversation(conversation) {
+    const selected =
+      String(conversation.id) === String(selectedId);
+
+    const unread = Number(conversation.unread_count) || 0;
+
+    const name = getOtherPerson(conversation, user.role);
+
+    const lastFromMe =
+      conversation.last_sender_id != null &&
+      String(conversation.last_sender_id) ===
+        String(user.id);
+
+    const preview = conversation.last_message
+      ? `${lastFromMe ? "You: " : ""}${
+          conversation.last_message
+        }`
+      : "No messages yet";
+
+    const classes = [
+      "conversation-item",
+      selected && !targetMessageId && "is-active",
+      unread > 0 && "is-unread",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const mark = (text) =>
+      isSearching ? highlightText(text, searchTerm) : text;
+
+    return (
+      <button
+        key={conversation.id}
+        type="button"
+        className={classes}
+        onClick={() => selectConversation(conversation.id)}
+        aria-pressed={selected}
+      >
+        <span className="messages-avatar" aria-hidden="true">
+          {getInitial(name)}
+        </span>
+
+        <span className="conversation-body">
+          <span className="conversation-top">
+            <span className="conversation-name">
+              {mark(name)}
+            </span>
+
+            <span className="conversation-time">
+              {formatListTime(
+                conversation.last_message_at ||
+                  conversation.updated_at
+              )}
+            </span>
+          </span>
+
+          <span className="conversation-property">
+            {mark(conversation.property_title)}
+          </span>
+
+          <span className="conversation-bottom">
+            <span className="conversation-preview">
+              {mark(preview)}
+            </span>
+
+            {unread > 0 && (
+              <span
+                className="unread-badge"
+                aria-label={`${unread} unread messages`}
+              >
+                {unread}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+    );
+  }
 
   // ==========================================
   // RENDER
   // ==========================================
   return (
-    <main
-      className="messages-page"
-      style={{
-        maxWidth: "1200px",
-        margin: "0 auto",
-        padding: "32px 20px",
-      }}
-    >
-      <div style={{ marginBottom: "24px" }}>
-        <Link to={inboxPath}>
-          ← Back to Dashboard
-        </Link>
-
-        <h1 style={{ marginTop: "16px" }}>
+    <main className="messages-page">
+      <div className="messages-page-header">
+        <h1>
           {user.role === "host"
             ? "Host Inbox"
-            : "My Messages"}
+            : "Messages"}
         </h1>
 
         <p>
@@ -254,203 +598,275 @@ export default function Messages() {
         </p>
       </div>
 
-      <div
-        className="messages-layout"
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "minmax(220px, 1fr) minmax(0, 2fr)",
-          gap: "20px",
-          alignItems: "start",
-        }}
-      >
+      <div className="messages-layout">
         {/* ==================================
             CONVERSATION LIST
         ================================== */}
-        <aside
-          className="messages-sidebar"
-          style={{
-            border: "1px solid #ddd",
-            borderRadius: "12px",
-            padding: "16px",
-            minWidth: 0,
-          }}
-        >
-          <h2>Conversations</h2>
+        <aside className="messages-sidebar">
+          <div className="messages-sidebar-header">
+            <h2>Conversations</h2>
 
-          <button
-            type="button"
-            onClick={loadInbox}
-            disabled={loadingInbox}
-          >
-            Refresh Inbox
-          </button>
+            <div className="messages-sidebar-actions">
+              <button
+                type="button"
+                className={`messages-icon-btn${
+                  searchOpen ? " is-active" : ""
+                }`}
+                onClick={searchOpen ? closeSearch : openSearch}
+                aria-label={
+                  searchOpen ? "Close search" : "Search messages"
+                }
+                aria-expanded={searchOpen}
+                aria-controls="messagesSearch"
+                title={searchOpen ? "Close search" : "Search messages"}
+              >
+                <Search size={16} aria-hidden="true" />
+              </button>
 
-          {loadingInbox && (
-            <p>Loading conversations...</p>
-          )}
-
-          {inboxError && (
-            <p role="alert" className="error-message">
-              {inboxError}
-            </p>
-          )}
-
-          {!loadingInbox &&
-            !inboxError &&
-            conversations.length === 0 && (
-              <p>No conversations yet.</p>
-            )}
-
-          <div
-            style={{
-              display: "grid",
-              gap: "10px",
-              marginTop: "16px",
-            }}
-          >
-            {conversations.map((conversation) => {
-              const selected =
-                String(conversation.id) ===
-                String(selectedId);
-
-              const unread =
-                Number(conversation.unread_count) || 0;
-
-              return (
-                <button
-                  key={conversation.id}
-                  type="button"
-                  onClick={() =>
-                    selectConversation(conversation.id)
+              <button
+                type="button"
+                className="messages-icon-btn"
+                onClick={loadInbox}
+                disabled={loadingInbox}
+                aria-label="Refresh inbox"
+                title="Refresh inbox"
+              >
+                <RefreshCw
+                  size={16}
+                  aria-hidden="true"
+                  className={
+                    loadingInbox ? "is-spinning" : undefined
                   }
-                  aria-pressed={selected}
-                  style={{
-                    textAlign: "left",
-                    padding: "12px",
-                    borderRadius: "10px",
-                    border: selected
-                      ? "2px solid #333"
-                      : "1px solid #ddd",
-                    background: selected
-                      ? "#f2f2f2"
-                      : "#fff",
-                    cursor: "pointer",
-                    width: "100%",
-                    color: "#222",
+                />
+              </button>
+            </div>
+          </div>
+
+          {searchOpen && (
+            <div className="messages-search" role="search">
+              <Search
+                size={16}
+                aria-hidden="true"
+                className="messages-search-icon"
+              />
+
+              <input
+                ref={searchInputRef}
+                id="messagesSearch"
+                type="search"
+                value={searchQuery}
+                onChange={(event) =>
+                  setSearchQuery(event.target.value)
+                }
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Search keywords, names, listings..."
+                aria-label="Search conversations and messages"
+                maxLength={100}
+                autoComplete="off"
+              />
+
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="messages-search-clear"
+                  onClick={() => {
+                    setSearchQuery("");
+                    searchInputRef.current?.focus();
                   }}
+                  aria-label="Clear search"
                 >
-                  <strong>
-                    {conversation.property_title}
-                  </strong>
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
 
-                  <p style={{ margin: "6px 0" }}>
-                    {getOtherPerson(
-                      conversation,
-                      user.role
-                    )}
+          <div className="conversation-list">
+            {isSearching ? (
+              <>
+                {matchingConversations.length > 0 && (
+                  <>
+                    <p className="search-section-label">
+                      Conversations
+                    </p>
+
+                    {matchingConversations.map(renderConversation)}
+                  </>
+                )}
+
+                <p className="search-section-label">
+                  Messages
+                </p>
+
+                {searchPending && (
+                  <p className="messages-muted">Searching...</p>
+                )}
+
+                {!searchPending && searchResults.error && (
+                  <p role="alert" className="error-message">
+                    {searchResults.error}
                   </p>
+                )}
 
-                  {conversation.last_message && (
-                    <p
-                      style={{
-                        fontSize: "13px",
-                        color: "#666",
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {conversation.last_message}
+                {!searchPending &&
+                  !searchResults.error &&
+                  searchResults.results.length === 0 && (
+                    <p className="messages-muted">
+                      No messages contain “{searchTerm}”.
                     </p>
                   )}
 
-                  {unread > 0 && (
-                    <span
-                        className="unread-badge"
-                        aria-label={`${unread} unread messages`}
-                        style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        background: "#c62828",
-                        color: "#fff",
-                        padding: "5px 10px",
-                        borderRadius: "20px",
-                        fontSize: "12px",
-                        fontWeight: "bold",
-                        marginTop: "8px",
-                        }}
-                    >
-                        {unread} unread
-                    </span>
-                    )}
-                </button>
-              );
-            })}
+                {!searchPending &&
+                  searchResults.results.map((result) => {
+                    const name = getOtherPerson(
+                      result,
+                      user.role
+                    );
+                    const fromMe =
+                      String(result.sender_id) ===
+                      String(user.id);
+                    const active =
+                      String(targetMessageId) ===
+                      String(result.id);
+
+                    return (
+                      <button
+                        key={result.id}
+                        type="button"
+                        className={`conversation-item search-result${
+                          active ? " is-active" : ""
+                        }`}
+                        onClick={() =>
+                          selectConversation(
+                            result.conversation_id,
+                            result.id
+                          )
+                        }
+                      >
+                        <span
+                          className="messages-avatar messages-avatar--sm"
+                          aria-hidden="true"
+                        >
+                          {getInitial(name)}
+                        </span>
+
+                        <span className="conversation-body">
+                          <span className="conversation-top">
+                            <span className="conversation-name">
+                              {name}
+                            </span>
+
+                            <span className="conversation-time">
+                              {formatListTime(result.created_at)}
+                            </span>
+                          </span>
+
+                          <span className="conversation-property">
+                            {result.property_title}
+                          </span>
+
+                          <span className="search-snippet">
+                            {fromMe && "You: "}
+                            {highlightText(
+                              makeSnippet(
+                                result.message_text,
+                                searchTerm
+                              ),
+                              searchTerm
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+              </>
+            ) : (
+              <>
+                {loadingInbox &&
+                  conversations.length === 0 && (
+                    <p className="messages-muted">
+                      Loading conversations...
+                    </p>
+                  )}
+
+                {inboxError && (
+                  <p role="alert" className="error-message">
+                    {inboxError}
+                  </p>
+                )}
+
+                {!loadingInbox &&
+                  !inboxError &&
+                  conversations.length === 0 && (
+                    <p className="messages-muted">
+                      No conversations yet.
+                    </p>
+                  )}
+
+                {conversations.map(renderConversation)}
+              </>
+            )}
           </div>
         </aside>
 
         {/* ==================================
             CHAT PANEL
         ================================== */}
-        <section
-          className="messages-chat-panel"
-          style={{
-            border: "1px solid #ddd",
-            borderRadius: "12px",
-            minWidth: 0,
-            overflow: "hidden",
-          }}
-        >
+        <section className="messages-chat-panel">
           {!selectedId ? (
-            <div style={{ padding: "24px" }}>
+            <div className="messages-empty">
+              <MessageCircle size={40} aria-hidden="true" />
               <h2>Select a conversation</h2>
 
               <p>
-                Choose a conversation to view
-                messages.
+                Choose a conversation from the list
+                to view and reply to messages.
               </p>
             </div>
           ) : (
             <>
               {/* CHAT HEADER */}
-              <header
-                style={{
-                  padding: "18px",
-                  borderBottom: "1px solid #ddd",
-                }}
-              >
-                <h2>
-                  {currentConversation?.property_title ||
-                    "Conversation"}
-                </h2>
+              <header className="chat-header">
+                <span
+                  className="messages-avatar messages-avatar--lg"
+                  aria-hidden="true"
+                >
+                  {getInitial(otherPerson)}
+                </span>
 
-                <p>
-                  {currentConversation
-                    ? getOtherPerson(
-                        currentConversation,
-                        user.role
-                      )
-                    : "Loading conversation..."}
-                </p>
+                <div className="chat-header-text">
+                  <h2>
+                    {otherPerson ||
+                      "Loading conversation..."}
+                  </h2>
+
+                  {currentConversation?.property_id ? (
+                    <Link
+                      to={`/properties/${currentConversation.property_id}`}
+                      className="chat-header-property"
+                    >
+                      {currentConversation.property_title}
+                    </Link>
+                  ) : (
+                    <span className="chat-header-property">
+                      {currentConversation?.property_title}
+                    </span>
+                  )}
+                </div>
               </header>
 
               {/* MESSAGE HISTORY */}
               <div
+                ref={historyRef}
                 className="messages-history"
                 aria-live="polite"
-                style={{
-                  padding: "20px",
-                  minHeight: "350px",
-                  maxHeight: "550px",
-                  overflowY: "auto",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                }}
               >
-                {loadingMessages && (
-                  <p>Loading messages...</p>
-                )}
+                {loadingMessages &&
+                  messages.length === 0 && (
+                    <p className="messages-muted messages-center">
+                      Loading messages...
+                    </p>
+                  )}
 
                 {messageError && (
                   <p
@@ -464,56 +880,75 @@ export default function Messages() {
                 {!loadingMessages &&
                   !messageError &&
                   messages.length === 0 && (
-                    <p>
+                    <p className="messages-muted messages-center">
                       No messages yet. Start the conversation!
                     </p>
                   )}
 
-                {!loadingMessages &&
-                  !messageError &&
-                  messages.map((message) => {
+                {!messageError &&
+                  messages.map((message, index) => {
                     const mine =
                       String(message.sender_id) ===
                       String(user.id);
 
+                    const date = toDate(message.created_at);
+                    const previous = toDate(
+                      messages[index - 1]?.created_at
+                    );
+
+                    const showDivider =
+                      date &&
+                      (!previous || !isSameDay(date, previous));
+
                     return (
-                      <article
+                      <div
                         key={message.id}
-                        style={{
-                          alignSelf: mine
-                            ? "flex-end"
-                            : "flex-start",
-                          maxWidth: "80%",
-                          background: mine
-                            ? "#e8f4ed"
-                            : "#f3f3f3",
-                          padding: "12px 16px",
-                          borderRadius: "14px",
-                          overflowWrap: "anywhere",
-                        }}
+                        className="chat-row-group"
                       >
-                        <strong>
-                          {mine
-                            ? "You"
-                            : message.sender_name ||
-                              "Participant"}
-                        </strong>
+                        {showDivider && (
+                          <div className="chat-day-divider">
+                            <span>{formatDayLabel(date)}</span>
+                          </div>
+                        )}
 
-                        <p
-                          style={{
-                            margin: "8px 0",
-                            whiteSpace: "pre-wrap",
-                          }}
+                        <article
+                          data-message-id={message.id}
+                          className={`chat-row ${
+                            mine ? "mine" : "theirs"
+                          }${
+                            String(message.id) ===
+                            String(targetMessageId)
+                              ? " is-target"
+                              : ""
+                          }`}
                         >
-                          {message.message_text}
-                        </p>
-
-                        <small>
-                          {formatMessageTime(
-                            message.created_at
+                          {!mine && (
+                            <span className="visually-hidden">
+                              {message.sender_name ||
+                                "Participant"}
+                              :
+                            </span>
                           )}
-                        </small>
-                      </article>
+
+                          <p className="chat-bubble">
+                            {isSearching
+                              ? highlightText(
+                                  message.message_text,
+                                  searchTerm
+                                )
+                              : message.message_text}
+                          </p>
+
+                          <time
+                            className="chat-time"
+                            dateTime={message.created_at}
+                          >
+                            {formatClockTime(
+                              message.created_at
+                            )}
+                          </time>
+                        </article>
+                      </div>
                     );
                   })}
               </div>
@@ -521,12 +956,7 @@ export default function Messages() {
               {/* SEND MESSAGE FORM */}
               <form
                 onSubmit={handleSend}
-                style={{
-                  padding: "18px",
-                  borderTop: "1px solid #ddd",
-                  display: "grid",
-                  gap: "12px",
-                }}
+                className="chat-composer"
               >
                 {sendError && (
                   <p
@@ -537,50 +967,28 @@ export default function Messages() {
                   </p>
                 )}
 
-                <label htmlFor="messageText">
-                  Write a message
-                </label>
-
-                <textarea
-                  id="messageText"
-                  value={draft}
-                  onChange={(event) =>
-                    setDraft(event.target.value)
-                  }
-                  placeholder="Type your message here..."
-                  maxLength={2000}
-                  rows={3}
-                  disabled={
-                    sending ||
-                    loadingMessages ||
-                    !activeConversation ||
-                    !!messageError
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "12px",
-                    border: "1px solid #ccc",
-                    borderRadius: "8px",
-                    resize: "vertical",
-                    boxSizing: "border-box",
-                  }}
-                />
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "12px",
-                  }}
-                >
-                  <small>
-                    {draft.length}/2000
-                  </small>
+                <div className="chat-composer-box">
+                  <textarea
+                    id="messageText"
+                    aria-label="Write a message"
+                    value={draft}
+                    onChange={(event) =>
+                      setDraft(event.target.value)
+                    }
+                    onKeyDown={handleComposerKeyDown}
+                    placeholder="Write a message..."
+                    maxLength={MAX_MESSAGE_LENGTH}
+                    rows={1}
+                    disabled={composerDisabled}
+                  />
 
                   <button
                     type="submit"
-                    className="primary-btn"
+                    className="chat-send-btn"
+                    aria-label={
+                      sending ? "Sending" : "Send message"
+                    }
+                    title="Send (Enter)"
                     disabled={
                       sending ||
                       !draft.trim() ||
@@ -588,10 +996,29 @@ export default function Messages() {
                       !!messageError
                     }
                   >
-                    {sending
-                      ? "Sending..."
-                      : "Send Message"}
+                    <SendHorizontal
+                      size={18}
+                      aria-hidden="true"
+                    />
                   </button>
+                </div>
+
+                <div className="chat-composer-hint">
+                  <span>
+                    Enter to send · Shift+Enter for a new line
+                  </span>
+
+                  {draft.length >= SHOW_COUNTER_AT && (
+                    <span
+                      className={
+                        draft.length >= MAX_MESSAGE_LENGTH
+                          ? "is-limit"
+                          : undefined
+                      }
+                    >
+                      {draft.length}/{MAX_MESSAGE_LENGTH}
+                    </span>
+                  )}
                 </div>
               </form>
             </>

@@ -1,5 +1,8 @@
 const { pool } = require("../config/db");
 const { geocodeAddress } = require("./geocodingService");
+const {
+  queueNearbyPlacesRefresh,
+} = require("./propertyNearbyPlacesService");
 
 // ==========================================
 // UPDATE PROPERTY LOCATION
@@ -49,14 +52,26 @@ async function updatePropertyLocation(property) {
 // QUEUE PROPERTY LOCATION UPDATE
 // Runs in the background so saving a listing
 // never waits on, or fails because of, Google.
+// Once the listing has coordinates, its nearby
+// places (hospitals, pharmacies, ...) are looked
+// up automatically too.
 // ==========================================
 function queuePropertyLocationUpdate(property) {
-  updatePropertyLocation(property).catch((error) => {
-    console.error(
-      "Property location update failed:",
-      error.message
-    );
-  });
+  updatePropertyLocation(property)
+    .then((coordinates) => {
+      if (coordinates) {
+        queueNearbyPlacesRefresh({
+          id: property.id,
+          ...coordinates,
+        });
+      }
+    })
+    .catch((error) => {
+      console.error(
+        "Property location update failed:",
+        error.message
+      );
+    });
 }
 
 module.exports = {
