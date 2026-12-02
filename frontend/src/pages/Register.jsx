@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/auth";
+import { afterLoginPath } from "../utils/account";
 
 export default function Register({ onLogin }) {
   const navigate = useNavigate();
@@ -69,12 +70,8 @@ export default function Register({ onLogin }) {
         onLogin(user);
       }
 
-      // Redirect based on actual account role
-      if (user.role === "host") {
-        navigate("/host");
-      } else {
-        navigate("/dashboard");
-      }
+      // New guests and hosts land on the main page.
+      navigate(afterLoginPath(user), { replace: true });
 
     } catch (err) {
       console.error("Registration error:", err);

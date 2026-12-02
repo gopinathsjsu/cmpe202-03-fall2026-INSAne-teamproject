@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/auth";
+import { afterLoginPath } from "../utils/account";
 
 export default function Login({ onLogin }) {
   const navigate = useNavigate();
@@ -18,26 +19,35 @@ export default function Login({ onLogin }) {
 
     if (loading) return;
 
+    // Read what is actually in the fields. Browser autofill can
+    // show values without updating React state, which left the
+    // state empty and made the button appear to do nothing.
+    const fields = new FormData(event.currentTarget);
+    const emailValue = String(fields.get("email") || email).trim();
+    const passwordValue = String(fields.get("password") || password);
+
+    if (!emailValue || !passwordValue) {
+      setError("Enter your email and password.");
+      return;
+    }
+
+    setEmail(emailValue);
+    setPassword(passwordValue);
     setError("");
     setLoading(true);
 
     try {
       // Authenticate through Node.js backend
-      const user = await loginUser(email, password);
+      const user = await loginUser(emailValue, passwordValue);
 
       // Update application authentication state
       if (onLogin) {
         onLogin(user);
       }
 
-      // Redirect based on account role
-      if (user.role === "admin") {
-        navigate("/admin");
-      } else if (user.role === "host") {
-        navigate("/host");
-      } else {
-        navigate("/dashboard");
-      }
+      // Admins go to the admin dashboard; everyone
+      // else goes to the main page.
+      navigate(afterLoginPath(user), { replace: true });
 
     } catch (err) {
       console.error("Login error:", err);
@@ -60,7 +70,9 @@ export default function Login({ onLogin }) {
           <p>Log in to your Insane Stays account</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        {/* noValidate: show our own message instead of the
+            browser's silent required-field check. */}
+        <form onSubmit={handleSubmit} noValidate>
 
           <label htmlFor="email">
             Email address
@@ -68,6 +80,7 @@ export default function Login({ onLogin }) {
 
           <input
             id="email"
+            name="email"
             type="email"
             placeholder="Enter your email"
             value={email}
@@ -83,6 +96,7 @@ export default function Login({ onLogin }) {
 
           <input
             id="password"
+            name="password"
             type="password"
             placeholder="Enter your password"
             value={password}

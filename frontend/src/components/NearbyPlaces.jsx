@@ -39,13 +39,18 @@ function NearbyPlaces({ propertyId }) {
 
         if (cancelled) return;
 
-        setState(result);
-
-        if (result.status === "pending" && attempt < MAX_RETRIES) {
+        if (result.status !== "pending") {
+          setState(result);
+        } else if (attempt < MAX_RETRIES) {
+          setState(result);
           timer = setTimeout(
             () => load(attempt + 1),
             RETRY_DELAY_MS
           );
+        } else {
+          // Still not ready after every retry: stop
+          // showing the loading message.
+          setState({ status: "unavailable", places: [] });
         }
       } catch {
         if (!cancelled) {

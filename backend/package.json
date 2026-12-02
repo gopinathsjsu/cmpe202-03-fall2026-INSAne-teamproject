@@ -10,7 +10,8 @@
     "geocode": "node scripts/geocodeProperties.js",
     "seed:messages": "node scripts/seedConversations.js",
     "seed:bookings": "node scripts/seedBookings.js",
-    "seed:listings": "node scripts/seedDemoListings.js"
+    "seed:listings": "node scripts/seedDemoListings.js",
+    "migrate": "node scripts/migrate.js"
   },
   "keywords": [],
   "author": "",
