@@ -10,26 +10,24 @@ require("dotenv").config();
 
 const { pool } = require("../config/db");
 const {
-  isGeocodingEnabled,
+  hasGoogleKey,
 } = require("../services/geocodingService");
 const {
   updatePropertyLocation,
 } = require("../services/propertyLocationService");
 
-// Pause between requests to stay well under
-// Google's rate limits.
-const DELAY_MS = 200;
+// Pause between requests to stay under rate limits
+// (Nominatim allows 1 request per second).
+const DELAY_MS = hasGoogleKey() ? 200 : 1100;
 
 const sleep = (ms) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main() {
-  if (!isGeocodingEnabled()) {
-    console.error(
-      "GOOGLE_MAPS_SERVER_KEY is not set in backend/.env"
+  if (!hasGoogleKey()) {
+    console.log(
+      "No GOOGLE_MAPS_SERVER_KEY set; using OpenStreetMap."
     );
-    process.exitCode = 1;
-    return;
   }
 
   const result = await pool.query(
