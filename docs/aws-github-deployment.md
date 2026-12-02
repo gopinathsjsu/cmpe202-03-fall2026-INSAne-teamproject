@@ -96,7 +96,12 @@ DB_USER=<database-user>
 DB_PASSWORD=<database-password>
 JWT_SECRET=<long-random-secret>
 GOOGLE_MAPS_SERVER_KEY=<server-key>
+GOOGLE_DAILY_LIMIT=100
 ```
+
+`GOOGLE_DAILY_LIMIT` caps the backend's Google calls per day, per instance.
+Past the cap the backend uses OpenStreetMap. After editing the file, redeploy
+or restart the container so it picks up the change.
 
 For the current workflow, place those values in the root-owned file
 `/etc/insane-stays/backend.env` on the EC2 instance and restrict it to the
