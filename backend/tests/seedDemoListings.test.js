@@ -34,6 +34,12 @@ function fakePool({ existingHost = false, existingTitles = [] } = {}) {
         };
       }
 
+      if (sql.includes("UPDATE properties SET image_url")) {
+        const row = state.properties.find((p, i) => i + 1 === params[1] || p.id === params[1]);
+        if (row && !row.image_url) row.image_url = params[0];
+        return { rows: [] };
+      }
+
       if (sql.includes("INSERT INTO properties")) {
         const row = { id: state.properties.length + 100, title: params[1], host_id: params[0], params };
         state.properties.push(row);
@@ -85,7 +91,48 @@ test("validateListing reports each bad field", () => {
     bedrooms: -1,
     amenities: [],
   });
-  assert.equal(problems.length, 7);
+  assert.equal(problems.length, 8);
+});
+
+test("demo data: every listing has its own https photo", () => {
+  const urls = DEMO_LISTINGS.map((l) => l.imageUrl);
+  assert.ok(urls.every((url) => url.startsWith("https://images.unsplash.com/")));
+  assert.equal(new Set(urls).size, urls.length);
+});
+
+test("validateListing rejects a missing or non-https photo", () => {
+  const base = DEMO_LISTINGS[0];
+  assert.ok(validateListing({ ...base, imageUrl: undefined }).some((p) => p.includes("imageUrl")));
+  assert.ok(validateListing({ ...base, imageUrl: "http://example.com/a.jpg" }).some((p) => p.includes("imageUrl")));
+});
+
+test("seed saves the photo with each new listing", async () => {
+  const pool = fakePool();
+  await run(pool);
+
+  const insert = pool.state.queries.find((q) => q.sql.includes("INSERT INTO properties"));
+  assert.match(insert.sql, /image_url/);
+  assert.equal(insert.params[14], DEMO_LISTINGS[0].imageUrl);
+});
+
+test("seed adds a photo to an existing listing that has none", async () => {
+  const pool = fakePool({ existingHost: true });
+  pool.state.properties.push({ id: 1, title: DEMO_LISTINGS[0].title, host_id: 7 });
+
+  await run(pool, { listings: [DEMO_LISTINGS[0]] });
+
+  assert.equal(pool.state.properties[0].image_url, DEMO_LISTINGS[0].imageUrl);
+});
+
+test("seed never replaces a photo a host already chose", async () => {
+  const pool = fakePool({ existingHost: true });
+  pool.state.properties.push({ id: 1, title: DEMO_LISTINGS[0].title, host_id: 7, image_url: "https://example.com/mine.jpg" });
+
+  await run(pool, { listings: [DEMO_LISTINGS[0]] });
+
+  assert.equal(pool.state.properties[0].image_url, "https://example.com/mine.jpg");
+  const update = pool.state.queries.find((q) => q.sql.includes("UPDATE properties"));
+  assert.match(update.sql, /image_url IS NULL/);
 });
 
 test("validateListing handles a missing listing", () => {

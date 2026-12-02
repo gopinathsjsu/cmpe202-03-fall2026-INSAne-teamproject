@@ -82,6 +82,12 @@ async function seedDemoListings({
     );
 
     if (found.rows.length > 0) {
+      // Add a photo to listings seeded before photos existed.
+      await pool.query(
+        "UPDATE properties SET image_url = $1 WHERE id = $2 AND image_url IS NULL",
+        [listing.imageUrl, found.rows[0].id]
+      );
+
       summary.skipped += 1;
       log(`skipped (already exists): ${listing.title}`);
       continue;
@@ -92,12 +98,12 @@ async function seedDemoListings({
          host_id, title, description, address, city, state, zip_code,
          price_per_night, max_guests, bedrooms, amenities, status,
          contact_info, available_from, available_to,
-         check_in_time, check_out_time
+         check_in_time, check_out_time, image_url
        )
        VALUES (
          $1, $2, $3, $4, $5, $6, $7,
          $8, $9, $10, $11, 'approved',
-         $12, $13, $14, '15:00', '11:00'
+         $12, $13, $14, '15:00', '11:00', $15
        )
        RETURNING id, address, city, state, zip_code`,
       [
@@ -115,6 +121,7 @@ async function seedDemoListings({
         host.email,
         availableFrom,
         availableTo,
+        listing.imageUrl,
       ]
     );
 
