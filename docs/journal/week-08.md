@@ -1,0 +1,38 @@
+# Week 8 — 30 Nov – 6 Dec (Sprint 5)
+
+## Weekly Scrum Report
+
+### Suhail Tailor
+
+- **Worked on / completed:** Maps fallback, tests, diagrams, sorting, cost rating and seed script merged to `main`.
+- **Planning next:** Journal, wireframes, ER diagram, remaining design decisions.
+- **Blocked waiting on a teammate:** The live site: the listings API returns a 500 and the frontend deploy failed, both waiting on the AWS setup (database migrations and repository variables) owned by Navaneeth.
+
+_Commits on `main` this week (from git):_
+
+- Added a free OpenStreetMap geocoding fallback and a daily cap on Google calls
+- Passed the Google Maps browser key to the frontend build
+- Added 89 backend tests and 23 frontend tests, and ran both in CI
+- Updated the README and added component and deployment diagrams
+- Added price sorting and a $ / $$ / $$$ cost rating on listing cards
+- Added a US demo listings seed script (`npm run seed:listings`)
+- Opened and merged PR #22 (`develop` into `main`)
+
+### Ishita Prakash
+
+- **Worked on / completed:** Added host-to-admin messaging and a support inbox.
+- **Planning next:** _TODO: add._
+- **Blocked waiting on a teammate:** _TODO: add._
+
+### Navaneeth Puklath
+
+- **Worked on / completed:** Prepared AWS deployment configuration, switched backend deploy to static credentials, fixed SSM command encoding; added S3 and CloudFront frontend deployment.
+- **Planning next:** _TODO: add._
+- **Blocked waiting on a teammate:** _TODO: add._
+
+### Alice Dao
+
+- **Worked on / completed:** Updated the messages page UI and added search of past messages; added the "booked today" count on listings.
+- **Planning next:** _TODO: add._
+- **Blocked waiting on a teammate:** _TODO: add._
+
