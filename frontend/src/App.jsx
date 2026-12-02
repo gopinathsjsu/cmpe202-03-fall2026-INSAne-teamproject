@@ -25,6 +25,7 @@ import PropertyDetails from "./pages/PropertyDetails";
 // ==========================================
 import Dashboard from "./pages/Dashboard";
 import MyBookings from "./pages/MyBookings";
+import Wishlist from "./pages/Wishlist";
 
 // ==========================================
 // CUSTOMER / HOST MESSAGING
@@ -292,6 +293,24 @@ export default function App() {
           element={
             user?.role === "customer" ? (
               <MyBookings user={user} />
+            ) : (
+              <Navigate
+                to={
+                  user
+                    ? getDashboardPath(user)
+                    : "/login"
+                }
+                replace
+              />
+            )
+          }
+        />
+
+        <Route
+          path="/wishlist"
+          element={
+            user?.role === "customer" ? (
+              <Wishlist />
             ) : (
               <Navigate
                 to={

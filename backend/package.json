@@ -6,7 +6,8 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "geocode": "node scripts/geocodeProperties.js",
-    "seed:messages": "node scripts/seedConversations.js"
+    "seed:messages": "node scripts/seedConversations.js",
+    "seed:bookings": "node scripts/seedBookings.js"
   },
   "keywords": [],
   "author": "",

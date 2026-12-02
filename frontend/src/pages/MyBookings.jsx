@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import ReviewForm from "../components/ReviewForm.jsx";
 
@@ -94,6 +94,8 @@ function normalizeBooking(booking) {
 // ==========================================
 
 export default function MyBookings({ user }) {
+  const navigate = useNavigate();
+
   const [bookings, setBookings] = useState([]);
   const [reviews, setReviews] = useState([]);
 
@@ -292,10 +294,6 @@ export default function MyBookings({ user }) {
       {/* PAGE HEADER */}
       <div className="bookings-header">
         <h1>My Bookings</h1>
-
-        <p>
-          View and manage your vacation rental reservations.
-        </p>
       </div>
 
       {/* SUCCESS MESSAGE */}
@@ -374,6 +372,29 @@ export default function MyBookings({ user }) {
       ) : (
         <div className="booking-list">
           {visibleBookings.map((booking) => {
+            const propertyPath =
+              `/properties/${booking.propertyId}`;
+
+            // Clicking anywhere on the card opens the
+            // property, except on its own buttons, links
+            // and the review form, or while selecting text.
+            function handleCardClick(event) {
+              if (
+                event.target.closest(
+                  "button, a, input, textarea, select, label, .booking-review-section"
+                ) ||
+                window.getSelection()?.toString()
+              ) {
+                return;
+              }
+
+              if (event.metaKey || event.ctrlKey) {
+                window.open(propertyPath, "_blank", "noopener");
+                return;
+              }
+
+              navigate(propertyPath);
+            }
 
             const canCancel =
               booking.status === "confirmed" &&
@@ -392,8 +413,9 @@ export default function MyBookings({ user }) {
 
             return (
               <article
-                className="booking-card"
+                className="booking-card is-clickable"
                 key={booking.id}
+                onClick={handleCardClick}
               >
 
                 {/* PROPERTY IMAGE */}
@@ -409,7 +431,16 @@ export default function MyBookings({ user }) {
 
                   {/* PROPERTY NAME AND STATUS */}
                   <div className="booking-card-top">
-                    <h2>{booking.propertyTitle}</h2>
+                    {/* Real link for keyboard and
+                        screen-reader users. */}
+                    <h2>
+                      <Link
+                        to={propertyPath}
+                        className="booking-card-link"
+                      >
+                        {booking.propertyTitle}
+                      </Link>
+                    </h2>
 
                     <span
                       className={`booking-status ${booking.status}`}
@@ -448,13 +479,9 @@ export default function MyBookings({ user }) {
                   </p>
 
                   {/* BOOKING ACTIONS */}
+                  {(canCancel ||
+                    (canReview && !existingReview)) && (
                   <div className="booking-actions">
-
-                    <Link
-                      to={`/properties/${booking.propertyId}`}
-                    >
-                      View property
-                    </Link>
 
                     {canCancel && (
                       <button
@@ -491,6 +518,7 @@ export default function MyBookings({ user }) {
                     )}
 
                   </div>
+                  )}
 
                   {/* EXISTING REVIEW FROM POSTGRESQL */}
                   {existingReview && (

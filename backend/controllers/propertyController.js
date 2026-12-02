@@ -353,7 +353,28 @@ const getMyProperties = async (req, res) => {
 // Coordinates are rounded to about 1 km so
 // the map shows the area, not the exact home.
 // ==========================================
+// "Today" is measured in the app's local timezone rather
+// than the database server's (cloud databases run on UTC,
+// which would roll over to "tomorrow" in the afternoon).
+const BOOKING_DAY_TIMEZONE = "America/Los_Angeles";
+
+// Confirmed bookings made since local midnight.
+// Must be used with a plain "FROM properties" (no alias).
+const bookedTodayColumn = `
+  (
+    SELECT COUNT(*)::int
+    FROM bookings booked_today
+    WHERE booked_today.property_id = properties.id
+      AND booked_today.status = 'confirmed'
+      AND booked_today.created_at >= (
+        DATE_TRUNC('day', NOW() AT TIME ZONE '${BOOKING_DAY_TIMEZONE}')
+          AT TIME ZONE '${BOOKING_DAY_TIMEZONE}'
+      )
+  ) AS booked_today
+`;
+
 const publicColumns = `
+  ${bookedTodayColumn},
   ROUND(latitude::numeric, 2)::float8 AS latitude,
   ROUND(longitude::numeric, 2)::float8 AS longitude,
   id,

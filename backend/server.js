@@ -15,6 +15,7 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 const supportRoutes = require("./routes/supportRoutes");
+const wishlistRoutes = require("./routes/wishlistRoutes");
 
 // ==========================================
 // INITIALIZE EXPRESS
@@ -145,6 +146,9 @@ app.use("/api", reviewRoutes);
 app.use("/api/messages", messageRoutes);
 
 app.use("/api/support", supportRoutes);
+
+// Customer wishlist routes
+app.use("/api/wishlist", wishlistRoutes);
 
 // ==========================================
 // HANDLE UNKNOWN ROUTES

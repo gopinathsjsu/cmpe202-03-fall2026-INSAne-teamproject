@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
 
+import WishlistButton from "./WishlistButton";
+import BookedTodayBadge from "./BookedTodayBadge";
+
 // ==========================================
 // HELPER: FORMAT PRICE
 // ==========================================
@@ -49,6 +52,9 @@ export default function PropertyCard({ property }) {
   return (
     <article className="property-card">
 
+      {/* SAVE TO WISHLIST (sits over the photo) */}
+      <WishlistButton property={property} />
+
       {/* PROPERTY IMAGE */}
       <Link to={propertyUrl}>
         <div className="property-image-container">
@@ -92,6 +98,9 @@ export default function PropertyCard({ property }) {
         <p className="property-name">
           {property.city}, {property.state}
         </p>
+
+        {/* BOOKINGS MADE TODAY */}
+        <BookedTodayBadge count={property.booked_today} />
 
         {/* DISTANCE FROM ADDRESS SEARCH */}
         {Number.isFinite(Number(property.distance_miles)) &&

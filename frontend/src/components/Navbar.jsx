@@ -50,6 +50,10 @@ export default function Navbar({ user, onLogout }) {
                   My Bookings
                 </Link>
 
+                <Link to="/wishlist">
+                  Wishlist
+                </Link>
+
                 <Link to="/messages">
                   Messages
                 </Link>

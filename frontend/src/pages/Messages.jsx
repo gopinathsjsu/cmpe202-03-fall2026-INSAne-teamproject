@@ -590,12 +590,6 @@ export default function Messages() {
             ? "Host Inbox"
             : "Messages"}
         </h1>
-
-        <p>
-          {user.role === "host"
-            ? "View and reply to customer inquiries."
-            : "Contact hosts and manage your conversations."}
-        </p>
       </div>
 
       <div className="messages-layout">

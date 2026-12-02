@@ -306,6 +306,7 @@ img {
 
 /* property cards */
 .property-card {
+  position: relative;
   min-width: 0;
 }
 
@@ -780,7 +781,7 @@ img {
 
 /* My Bookings page */
 .bookings-page {
-  max-width: 1150px;
+  max-width: 1380px;
   min-height: calc(100vh - 82px);
   margin: 0 auto;
   padding: 50px 6%;
@@ -788,7 +789,7 @@ img {
 
 .bookings-header h1 {
   font-size: 32px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 
 .bookings-header p {
@@ -830,6 +831,40 @@ img {
   overflow: hidden;
   background: white;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.booking-card.is-clickable {
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.booking-card.is-clickable:hover {
+  border-color: #dddddd;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.booking-card.is-clickable:has(.booking-card-link:focus-visible) {
+  outline: 2px solid #222222;
+  outline-offset: 3px;
+}
+
+.booking-card-link {
+  color: inherit;
+}
+
+.booking-card-link:focus-visible {
+  outline: none;
+}
+
+.booking-card.is-clickable:hover .booking-card-link {
+  text-decoration: underline;
+}
+
+/* Text, buttons and the review form keep their normal cursors. */
+.booking-card.is-clickable .booking-review-section {
+  cursor: auto;
 }
 
 .booking-card-image {
@@ -1900,7 +1935,7 @@ img {
 }
 
 .messages-page-header h1 {
-  margin: 0 0 2px;
+  margin: 0;
   font-size: 26px;
 }
 
@@ -2496,4 +2531,161 @@ mark.search-hit {
   .chat-row {
     max-width: 85%;
   }
+}
+
+/* ==========================================
+   WISHLIST
+========================================== */
+
+.wishlist-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease,
+    color 0.15s ease;
+}
+
+.wishlist-btn:focus-visible {
+  outline: 2px solid #222222;
+  outline-offset: 2px;
+}
+
+.wishlist-btn:active {
+  transform: scale(0.9);
+}
+
+/* Round heart over a card photo */
+.wishlist-btn--overlay {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #222222;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.wishlist-btn--overlay:hover {
+  transform: scale(1.08);
+  background: #ffffff;
+}
+
+.wishlist-btn.is-saved {
+  color: #ff385c;
+}
+
+/* Heart + "Save" next to a page title */
+.wishlist-btn--inline {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: transparent;
+  color: #222222;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.wishlist-btn--inline:hover {
+  background: #f7f7f7;
+}
+
+.wishlist-btn--inline.is-saved {
+  color: #ff385c;
+}
+
+.property-title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.property-title-bar h1 {
+  min-width: 0;
+}
+
+/* Wishlist page */
+.wishlist-page {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 50px 6%;
+}
+
+.wishlist-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.wishlist-header h1 {
+  font-size: 32px;
+  margin: 0;
+}
+
+.wishlist-count {
+  color: #717171;
+  font-size: 14px;
+}
+
+.wishlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 70px 20px;
+  border: 1px dashed #dddddd;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.wishlist-empty svg {
+  color: #ff385c;
+  margin-bottom: 6px;
+}
+
+.wishlist-empty h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.wishlist-empty p {
+  margin: 0 0 18px;
+  color: #717171;
+  max-width: 360px;
+}
+
+/* ==========================================
+   BOOKED TODAY BADGE
+========================================== */
+
+.booked-today {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0;
+  font-size: 13px;
+  color: #717171;
+}
+
+.booked-today.is-popular {
+  color: #c13515;
+  font-weight: 700;
+}
+
+.booked-today svg {
+  flex-shrink: 0;
+}
+
+.booked-today--details {
+  margin: 0 0 14px;
+  font-size: 14px;
 }

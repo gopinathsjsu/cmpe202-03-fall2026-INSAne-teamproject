@@ -27,6 +27,8 @@ import {
 
 import PropertyMap from "../components/PropertyMap";
 import NearbyPlaces from "../components/NearbyPlaces";
+import WishlistButton from "../components/WishlistButton";
+import BookedTodayBadge from "../components/BookedTodayBadge";
 
 // ==========================================
 // HELPER: GET TODAY'S DATE
@@ -533,7 +535,14 @@ export default function PropertyDetails() {
       {/* ======================================
           PROPERTY TITLE
       ====================================== */}
-      <h1>{property.title}</h1>
+      <div className="property-title-bar">
+        <h1>{property.title}</h1>
+
+        <WishlistButton
+          property={property}
+          variant="inline"
+        />
+      </div>
 
       {/* PROPERTY LOCATION */}
       <p className="property-location">
@@ -542,6 +551,12 @@ export default function PropertyDetails() {
           ? ` ${property.zip_code}`
           : ""}
       </p>
+
+      {/* BOOKINGS MADE TODAY */}
+      <BookedTodayBadge
+        count={property.booked_today}
+        className="booked-today--details"
+      />
 
       {/* ======================================
           PROPERTY RATING SUMMARY
