@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search, X } from "lucide-react";
 
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
+import { filterByName } from "../utils/filterByName";
 import { SORT_OPTIONS, sortProperties } from "../utils/sortProperties";
 import { getBackendProperties } from "../services/backendProperties";
 
@@ -56,6 +58,7 @@ export default function Home() {
 
   const [appliedFilters, setAppliedFilters] = useState(null);
   const [sortBy, setSortBy] = useState("default");
+  const [nameQuery, setNameQuery] = useState("");
   const [error, setError] = useState("");
 
   // ==========================================
@@ -299,8 +302,19 @@ export default function Home() {
     return matchesLocation && matchesGuests;
   });
 
-  const sortedProperties = sortProperties(
+  // The name search narrows whatever the other
+  // searches returned, as the user types.
+  const namedProperties = filterByName(
     filteredProperties,
+    nameQuery
+  );
+
+  const noNameMatches =
+    filteredProperties.length > 0 &&
+    namedProperties.length === 0;
+
+  const sortedProperties = sortProperties(
+    namedProperties,
     sortBy
   );
 
@@ -474,6 +488,49 @@ export default function Home() {
 
           {!isLoading && !currentError && (
             <div className="listing-tools">
+              {/* SEARCH BY NAME */}
+              <div className="name-search">
+                <label
+                  htmlFor="name-search"
+                  className="visually-hidden"
+                >
+                  Search by property name
+                </label>
+
+                <Search
+                  className="name-search-icon"
+                  size={15}
+                  aria-hidden="true"
+                />
+
+                <input
+                  id="name-search"
+                  type="search"
+                  placeholder="Search by name"
+                  autoComplete="off"
+                  value={nameQuery}
+                  onChange={(event) =>
+                    setNameQuery(event.target.value)
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setNameQuery("");
+                    }
+                  }}
+                />
+
+                {nameQuery && (
+                  <button
+                    type="button"
+                    className="name-search-clear"
+                    aria-label="Clear name search"
+                    onClick={() => setNameQuery("")}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
               <label htmlFor="sort-by" className="sort-label">
                 Sort by
               </label>
@@ -490,9 +547,12 @@ export default function Home() {
                 ))}
               </select>
 
-              <span className="listing-count">
-                {filteredProperties.length}{" "}
-                {filteredProperties.length === 1
+              <span
+                className="listing-count"
+                role="status"
+              >
+                {namedProperties.length}{" "}
+                {namedProperties.length === 1
                   ? "property"
                   : "properties"}
               </span>
@@ -516,6 +576,22 @@ export default function Home() {
               Please make sure the backend is running
               on port 5001.
             </p>
+          </div>
+        ) : noNameMatches ? (
+
+          /* NO NAME MATCHES */
+          <div className="empty-results">
+            <h3>No stays match "{nameQuery.trim()}"</h3>
+
+            <p>Check the spelling or try part of the name.</p>
+
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => setNameQuery("")}
+            >
+              Clear name search
+            </button>
           </div>
         ) : filteredProperties.length === 0 ? (
 
