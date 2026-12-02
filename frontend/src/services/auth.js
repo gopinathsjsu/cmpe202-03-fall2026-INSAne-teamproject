@@ -86,6 +86,17 @@ export function logoutUser() {
 }
 
 // ==========================================
+// LOG OUT AND RETURN TO THE MAIN PAGE
+// A full page load: protected pages can't redirect to
+// /login first, and nothing from the old session stays
+// in memory (for example the cached wishlist).
+// ==========================================
+export function logoutAndGoHome() {
+  logoutUser();
+  window.location.assign("/");
+}
+
+// ==========================================
 // HANDLE API RESPONSES
 // ==========================================
 async function handleResponse(response) {
