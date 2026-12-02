@@ -237,25 +237,15 @@ function validatePropertyBody(
 }
 
 // ==========================================
-// POST /api/properties
-// HOST: CREATE PROPERTY
+// SHARED PROPERTY WRITES
+// Used by the host routes below and by the
+// admin routes (adminController.js), so both
+// follow the same validation and SQL.
 // ==========================================
-const createProperty = async (req, res) => {
-  try {
-    const validation = validatePropertyBody(
-      req.body,
-      { creating: true }
-    );
 
-    if (validation.error) {
-      return res.status(400).json({
-        message: validation.error,
-      });
-    }
-
-    const p = validation.values;
-
-    const result = await pool.query(
+// Inserts a validated property for hostId.
+async function insertProperty(hostId, p, status) {
+  const result = await pool.query(
       `INSERT INTO properties (
         host_id,
         title,
@@ -279,12 +269,12 @@ const createProperty = async (req, res) => {
       VALUES (
         $1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11,
-        'pending',
+        $18,
         $12, $13, $14, $15, $16, $17
       )
       RETURNING *`,
       [
-        req.user.id,
+        hostId,
         p.title,
         p.description,
         p.city,
@@ -301,14 +291,184 @@ const createProperty = async (req, res) => {
         p.schedule.availableTo,
         p.schedule.checkInTime,
         p.schedule.checkOutTime,
+        status,
       ]
     );
 
-    queuePropertyLocationUpdate(result.rows[0]);
+  queuePropertyLocationUpdate(result.rows[0]);
+
+  return result.rows[0];
+}
+
+// True if the new availability window would
+// exclude an existing confirmed booking.
+async function scheduleConflictsWithBookings(id, schedule) {
+  if (!schedule) return false;
+
+  const conflict = await pool.query(
+    `SELECT 1
+     FROM bookings
+     WHERE property_id = $1
+       AND status = 'confirmed'
+       AND (
+         check_in < $2::date
+         OR check_out > $3::date
+       )
+     LIMIT 1`,
+    [id, schedule.availableFrom, schedule.availableTo]
+  );
+
+  return conflict.rows.length > 0;
+}
+
+// Updates a validated property. hostId limits
+// the update to that host's property (null = any
+// property, for admins). status null keeps the
+// current status.
+async function updatePropertyRecord(
+  id,
+  p,
+  { hostId = null, status = null } = {}
+) {
+  const schedule = p.schedule;
+
+  const result = await pool.query(
+    `UPDATE properties
+     SET
+       title = $1,
+       description = $2,
+       city = $3::text,
+       state = $4::text,
+       zip_code = $5::text,
+       price_per_night = $6,
+       max_guests = $7,
+       bedrooms = $8,
+       amenities = $9,
+       image_url = $10,
+       address = COALESCE($11, address),
+       contact_info = COALESCE($12, contact_info),
+       available_from = COALESCE($13, available_from),
+       available_to = COALESCE($14, available_to),
+       check_in_time = COALESCE($15, check_in_time),
+       check_out_time = COALESCE($16, check_out_time),
+       -- Clear stale coordinates when the location changes.
+       latitude = CASE
+         WHEN address IS DISTINCT FROM COALESCE($11, address)
+           OR city IS DISTINCT FROM $3::text
+           OR state IS DISTINCT FROM $4::text
+           OR zip_code IS DISTINCT FROM $5::text
+         THEN NULL
+         ELSE latitude
+       END,
+       longitude = CASE
+         WHEN address IS DISTINCT FROM COALESCE($11, address)
+           OR city IS DISTINCT FROM $3::text
+           OR state IS DISTINCT FROM $4::text
+           OR zip_code IS DISTINCT FROM $5::text
+         THEN NULL
+         ELSE longitude
+       END,
+       status = COALESCE($19::text, status)
+     WHERE id = $17
+       AND ($18::bigint IS NULL OR host_id = $18)
+     RETURNING *`,
+    [
+      p.title,
+      p.description,
+      p.city,
+      p.state,
+      p.zipCode,
+      p.price,
+      p.guests,
+      p.bedrooms,
+      p.amenities,
+      p.image,
+      p.address,
+      p.contactInfo,
+      schedule?.availableFrom || null,
+      schedule?.availableTo || null,
+      schedule?.checkInTime || null,
+      schedule?.checkOutTime || null,
+      id,
+      hostId,
+      status,
+    ]
+  );
+
+  const property = result.rows[0] || null;
+
+  if (property && property.latitude === null) {
+    queuePropertyLocationUpdate(property);
+  }
+
+  return property;
+}
+
+// Deletes a property that has no booking history.
+// hostId limits it to that host's property (null =
+// any). Returns "deleted", "not_found", or
+// "has_bookings".
+async function deletePropertyRecord(id, hostId = null) {
+  try {
+    const result = await pool.query(
+      `DELETE FROM properties
+       WHERE id = $1
+         AND ($2::bigint IS NULL OR host_id = $2)
+         AND NOT EXISTS (
+           SELECT 1
+           FROM bookings
+           WHERE property_id = properties.id
+         )
+       RETURNING id`,
+      [id, hostId]
+    );
+
+    if (result.rows.length > 0) return "deleted";
+
+    const found = await pool.query(
+      `SELECT id
+       FROM properties
+       WHERE id = $1
+         AND ($2::bigint IS NULL OR host_id = $2)`,
+      [id, hostId]
+    );
+
+    return found.rows.length === 0
+      ? "not_found"
+      : "has_bookings";
+  } catch (error) {
+    // Reviews or conversations still reference it.
+    if (error.code === "23503") return "has_bookings";
+    throw error;
+  }
+}
+
+// ==========================================
+// POST /api/properties
+// HOST: CREATE PROPERTY
+// ==========================================
+const createProperty = async (req, res) => {
+  try {
+    const validation = validatePropertyBody(
+      req.body,
+      { creating: true }
+    );
+
+    if (validation.error) {
+      return res.status(400).json({
+        message: validation.error,
+      });
+    }
+
+    const property = await insertProperty(
+      req.user.id,
+      validation.values,
+      "pending"
+    );
 
     return res.status(201).json({
       message: "Property submitted for approval",
-      property: result.rows[0],
+      property,
     });
 
   } catch (error) {
@@ -666,112 +826,36 @@ const updateProperty = async (req, res) => {
       });
     }
 
-    const p = validation.values;
-    const schedule = p.schedule;
-
     // Prevent excluding already confirmed stays.
-    if (schedule) {
-      const conflict = await pool.query(
-        `SELECT 1
-         FROM bookings
-         WHERE property_id = $1
-           AND status = 'confirmed'
-           AND (
-             check_in < $2::date
-             OR check_out > $3::date
-           )
-         LIMIT 1`,
-        [
-          id,
-          schedule.availableFrom,
-          schedule.availableTo,
-        ]
-      );
-
-      if (conflict.rows.length > 0) {
-        return res.status(409).json({
-          message:
-            "Availability change conflicts with an existing confirmed booking",
-        });
-      }
+    if (
+      await scheduleConflictsWithBookings(
+        id,
+        validation.values.schedule
+      )
+    ) {
+      return res.status(409).json({
+        message:
+          "Availability change conflicts with an existing confirmed booking",
+      });
     }
 
-    const result = await pool.query(
-      `UPDATE properties
-       SET
-         title = $1,
-         description = $2,
-         city = $3::text,
-         state = $4::text,
-         zip_code = $5::text,
-         price_per_night = $6,
-         max_guests = $7,
-         bedrooms = $8,
-         amenities = $9,
-         image_url = $10,
-         address = COALESCE($11, address),
-         contact_info = COALESCE($12, contact_info),
-         available_from = COALESCE($13, available_from),
-         available_to = COALESCE($14, available_to),
-         check_in_time = COALESCE($15, check_in_time),
-         check_out_time = COALESCE($16, check_out_time),
-         -- Clear stale coordinates when the location changes.
-         latitude = CASE
-           WHEN address IS DISTINCT FROM COALESCE($11, address)
-             OR city IS DISTINCT FROM $3::text
-             OR state IS DISTINCT FROM $4::text
-             OR zip_code IS DISTINCT FROM $5::text
-           THEN NULL
-           ELSE latitude
-         END,
-         longitude = CASE
-           WHEN address IS DISTINCT FROM COALESCE($11, address)
-             OR city IS DISTINCT FROM $3::text
-             OR state IS DISTINCT FROM $4::text
-             OR zip_code IS DISTINCT FROM $5::text
-           THEN NULL
-           ELSE longitude
-         END,
-         status = 'pending'
-       WHERE id = $17
-         AND host_id = $18
-       RETURNING *`,
-      [
-        p.title,
-        p.description,
-        p.city,
-        p.state,
-        p.zipCode,
-        p.price,
-        p.guests,
-        p.bedrooms,
-        p.amenities,
-        p.image,
-        p.address,
-        p.contactInfo,
-        schedule?.availableFrom || null,
-        schedule?.availableTo || null,
-        schedule?.checkInTime || null,
-        schedule?.checkOutTime || null,
-        id,
-        req.user.id,
-      ]
+    // Host edits go back to admin review.
+    const property = await updatePropertyRecord(
+      id,
+      validation.values,
+      { hostId: req.user.id, status: "pending" }
     );
 
-    if (result.rows.length === 0) {
+    if (!property) {
       return res.status(404).json({
         message: "Property not found or access denied",
       });
     }
 
-    if (result.rows[0].latitude === null) {
-      queuePropertyLocationUpdate(result.rows[0]);
-    }
-
     return res.status(200).json({
       message:
         "Property updated and submitted for approval",
-      property: result.rows[0],
+      property,
     });
 
   } catch (error) {
@@ -798,34 +882,19 @@ const deleteProperty = async (req, res) => {
     }
 
     // Never delete properties with booking history.
-    const result = await pool.query(
-      `DELETE FROM properties
-       WHERE id = $1
-         AND host_id = $2
-         AND NOT EXISTS (
-           SELECT 1
-           FROM bookings
-           WHERE property_id = properties.id
-         )
-       RETURNING id, title`,
-      [id, req.user.id]
+    const outcome = await deletePropertyRecord(
+      id,
+      req.user.id
     );
 
-    if (result.rows.length > 0) {
+    if (outcome === "deleted") {
       return res.status(200).json({
         message: "Property deleted successfully",
-        property: result.rows[0],
+        property: { id },
       });
     }
 
-    const owned = await pool.query(
-      `SELECT id
-       FROM properties
-       WHERE id = $1 AND host_id = $2`,
-      [id, req.user.id]
-    );
-
-    if (owned.rows.length === 0) {
+    if (outcome === "not_found") {
       return res.status(404).json({
         message: "Property not found or access denied",
       });
@@ -837,13 +906,6 @@ const deleteProperty = async (req, res) => {
     });
 
   } catch (error) {
-    if (error.code === "23503") {
-      return res.status(409).json({
-        message:
-          "Cannot delete a property with booking history",
-      });
-    }
-
     console.error("Delete property error:", error);
 
     return res.status(500).json({
@@ -911,6 +973,12 @@ const getPropertyNearbyPlaces = async (req, res) => {
 
 module.exports = {
   buildListingFilters,
+  validatePropertyBody,
+  isPositiveId,
+  insertProperty,
+  updatePropertyRecord,
+  deletePropertyRecord,
+  scheduleConflictsWithBookings,
   createProperty,
   getMyProperties,
   getApprovedProperties,
