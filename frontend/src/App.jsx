@@ -46,12 +46,6 @@ import HostBookings from "./pages/HostBookings";
 import AdminDashboard from "./pages/AdminDashboard";
 
 // ==========================================
-// ACCOUNT
-// ==========================================
-import Account from "./pages/Account";
-import { afterLoginPath } from "./utils/account";
-
-// ==========================================
 // AUTHENTICATION SERVICES
 // ==========================================
 import {
@@ -96,6 +90,14 @@ export default function App() {
         "Login session is missing or expired."
       );
     }
+  }
+
+  // ==========================================
+  // HANDLE LOGOUT
+  // ==========================================
+  function handleLogout() {
+    logoutUser();
+    setUser(null);
   }
 
   // ==========================================
@@ -217,7 +219,10 @@ export default function App() {
     <BrowserRouter>
 
       {/* NAVIGATION BAR */}
-      <Navbar user={user} />
+      <Navbar
+        user={user}
+        onLogout={handleLogout}
+      />
 
       <Routes>
 
@@ -235,7 +240,7 @@ export default function App() {
           element={
             user ? (
               <Navigate
-                to={afterLoginPath(user)}
+                to={getDashboardPath(user)}
                 replace
               />
             ) : (
@@ -249,7 +254,7 @@ export default function App() {
           element={
             user ? (
               <Navigate
-                to={afterLoginPath(user)}
+                to={getDashboardPath(user)}
                 replace
               />
             ) : (
@@ -261,21 +266,6 @@ export default function App() {
         <Route
           path="/properties/:id"
           element={<PropertyDetails />}
-        />
-
-        {/* ==================================
-            ACCOUNT (any signed-in user)
-        ================================== */}
-
-        <Route
-          path="/account"
-          element={
-            user ? (
-              <Account user={user} />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
         />
 
         {/* ==================================
