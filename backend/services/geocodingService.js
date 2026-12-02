@@ -1,19 +1,27 @@
 // ==========================================
-// GOOGLE GEOCODING SERVICE
+// GEOCODING SERVICE
 // Converts a property address into coordinates.
-// All Google calls for location live in this file.
+// Uses Google when GOOGLE_MAPS_SERVER_KEY is set,
+// otherwise (or if Google fails) OpenStreetMap
+// Nominatim, which is free and needs no key.
 // ==========================================
 
 const GEOCODE_URL =
   "https://maps.googleapis.com/maps/api/geocode/json";
 
+const NOMINATIM_URL =
+  "https://nominatim.openstreetmap.org/search";
+
 // Google should answer well within this limit.
 const REQUEST_TIMEOUT_MS = 5000;
 
-let warnedMissingKey = false;
+const { tryUseGoogle } = require("./googleUsage");
 
-const isGeocodingEnabled = () =>
+const hasGoogleKey = () =>
   Boolean(process.env.GOOGLE_MAPS_SERVER_KEY);
+
+// Geocoding always works: Nominatim is the fallback.
+const isGeocodingEnabled = () => true;
 
 // Build one address string from the property fields.
 // Returns null when there is nothing to look up.
@@ -45,17 +53,33 @@ async function geocodeAddress(location) {
     return null;
   }
 
-  if (!isGeocodingEnabled()) {
-    if (!warnedMissingKey) {
-      console.warn(
-        "GOOGLE_MAPS_SERVER_KEY is not set; skipping geocoding."
-      );
-      warnedMissingKey = true;
-    }
+  if (hasGoogleKey() && tryUseGoogle()) {
+    const google = await geocodeWithGoogle(query);
 
-    return null;
+    if (google) {
+      return google;
+    }
   }
 
+  const found = await geocodeWithNominatim(query);
+
+  if (found) {
+    return found;
+  }
+
+  // Street not in OpenStreetMap: use the city/ZIP area.
+  const area = buildAddressQuery({
+    city: location.city,
+    state: location.state,
+    zipCode: location.zipCode,
+  });
+
+  return area && area !== query
+    ? geocodeWithNominatim(area)
+    : null;
+}
+
+async function geocodeWithGoogle(query) {
   const params = new URLSearchParams({
     address: query,
     components: "country:US",
@@ -111,8 +135,55 @@ async function geocodeAddress(location) {
   }
 }
 
+// Free fallback. Nominatim asks for a User-Agent
+// and at most one request per second.
+async function geocodeWithNominatim(query) {
+  const params = new URLSearchParams({
+    q: query,
+    format: "json",
+    limit: "1",
+    countrycodes: "us",
+  });
+
+  try {
+    const response = await fetch(
+      `${NOMINATIM_URL}?${params}`,
+      {
+        headers: { "User-Agent": "INSAne-Stays/1.0" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        "Nominatim HTTP error:",
+        response.status
+      );
+      return null;
+    }
+
+    const data = await response.json();
+    const latitude = Number(data?.[0]?.lat);
+    const longitude = Number(data?.[0]?.lon);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      return null;
+    }
+
+    return { latitude, longitude };
+
+  } catch (error) {
+    console.error("Nominatim request failed:", error.message);
+    return null;
+  }
+}
+
 module.exports = {
   buildAddressQuery,
   geocodeAddress,
+  hasGoogleKey,
   isGeocodingEnabled,
 };

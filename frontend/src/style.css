@@ -298,6 +298,25 @@ img {
   color: #717171;
 }
 
+.listing-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sort-label {
+  font-size: 13px;
+  color: #717171;
+}
+
+.sort-select {
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+}
+
 .property-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -395,6 +414,17 @@ img {
 
 .property-price strong {
   font-size: 18px;
+}
+
+.cost-rating {
+  font-size: 13px;
+  color: #717171;
+  margin: 4px 0;
+}
+
+.cost-rating-symbols {
+  font-weight: 700;
+  color: #222;
 }
 
 .book-button {
@@ -651,6 +681,18 @@ img {
 .amenity-item {
   font-size: 15px;
   color: #444;
+}
+
+/* Amenity tags on the listing page */
+.amenity-tag {
+  display: inline-block;
+  padding: 6px 14px;
+  margin: 0 8px 8px 0;
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  font-size: 14px;
+  color: #444;
+  background: #fafafa;
 }
 
 .muted-text {

@@ -32,6 +32,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Build
         run: npm run build
 
@@ -52,6 +55,10 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
 
       - name: Build backend image
         run: docker build --tag insane-stays-backend:ci ./backend

@@ -11,8 +11,14 @@ The app uses Google Maps for:
 | Approximate-area map on each listing | Listing page | Maps JavaScript API |
 | Nearby hospitals, pharmacies, schools, grocery stores | Listing page (found by backend) | Places API (New), falls back to OpenStreetMap |
 
-Everything works without keys: maps and suggestions are simply hidden, and
-search falls back to matching city, state, or ZIP text.
+Without keys, maps and suggestions are hidden and search falls back to
+matching city, state, or ZIP text. Geocoding still works without a key: the
+backend falls back to OpenStreetMap Nominatim (free, about 1 request per
+second), so listings get coordinates and distance search keeps working.
+
+The backend also caps its own Google calls per day (`GOOGLE_DAILY_LIMIT`,
+default 100, kept in memory per server). Past the cap it uses OpenStreetMap
+until the next day. Browser map and autocomplete calls are not counted.
 
 ## 1. Create the keys (one person, once)
 

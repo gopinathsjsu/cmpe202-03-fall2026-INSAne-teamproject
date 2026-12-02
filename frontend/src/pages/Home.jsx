@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
+import { SORT_OPTIONS, sortProperties } from "../utils/sortProperties";
 import { getBackendProperties } from "../services/backendProperties";
 
 const RADIUS_OPTIONS_MILES = [5, 10, 25, 50, 100];
@@ -54,6 +55,7 @@ export default function Home() {
   const [guests, setGuests] = useState(1);
 
   const [appliedFilters, setAppliedFilters] = useState(null);
+  const [sortBy, setSortBy] = useState("default");
   const [error, setError] = useState("");
 
   // ==========================================
@@ -297,6 +299,11 @@ export default function Home() {
     return matchesLocation && matchesGuests;
   });
 
+  const sortedProperties = sortProperties(
+    filteredProperties,
+    sortBy
+  );
+
   return (
     <main className="rental-home">
 
@@ -466,12 +473,30 @@ export default function Home() {
           </div>
 
           {!isLoading && !currentError && (
-            <span className="listing-count">
-              {filteredProperties.length}{" "}
-              {filteredProperties.length === 1
-                ? "property"
-                : "properties"}
-            </span>
+            <div className="listing-tools">
+              <label htmlFor="sort-by" className="sort-label">
+                Sort by
+              </label>
+              <select
+                id="sort-by"
+                className="sort-select"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+
+              <span className="listing-count">
+                {filteredProperties.length}{" "}
+                {filteredProperties.length === 1
+                  ? "property"
+                  : "properties"}
+              </span>
+            </div>
           )}
         </div>
 
@@ -521,7 +546,7 @@ export default function Home() {
           <>
             {/* RESULTS MAP */}
             <PropertyMap
-              properties={filteredProperties}
+              properties={sortedProperties}
               onSelect={(property) =>
                 navigate(`/properties/${property.id}`)
               }
@@ -529,7 +554,7 @@ export default function Home() {
 
             {/* REAL PROPERTY GRID */}
             <div className="property-grid">
-              {filteredProperties.map((property) => (
+              {sortedProperties.map((property) => (
                 <PropertyCard
                   key={property.id}
                   property={property}
