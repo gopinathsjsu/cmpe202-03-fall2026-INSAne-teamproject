@@ -126,15 +126,15 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 
 ### Component Diagram
 
-> **Remaining submission item:** Add `docs/diagrams/component-diagram.png` and embed it here.
+![Component diagram](docs/diagrams/component-diagram.png)
+
+Editable source: [component-diagram.drawio](docs/diagrams/component-diagram.drawio) (open in [diagrams.net](https://app.diagrams.net)).
 
 ### Deployment Diagram
 
-> **Remaining submission item:** Add `docs/diagrams/deployment-diagram.png` and embed it here.
-> Must show: AWS Amplify serving the built frontend (`amplify.yml`), the
-> backend running from its Docker image (`backend/Dockerfile`, port 5001)
-> on the auto-scaled EC2 cluster, the load balancer in front of it, and the
-> PostgreSQL database tier.
+![Deployment diagram](docs/diagrams/deployment-diagram.png)
+
+Editable source: [deployment-diagram.drawio](docs/diagrams/deployment-diagram.drawio).
 
 ### Google Maps Integration Flow
 
