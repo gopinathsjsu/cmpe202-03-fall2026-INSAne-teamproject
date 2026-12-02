@@ -3608,6 +3608,7 @@ mark.search-hit {
   }
 }
 
+<<<<<<< HEAD
 /* ==========================================
    WEATHER FOR YOUR STAY (listing details page)
 ========================================== */
@@ -3769,6 +3770,3 @@ mark.search-hit {
   text-decoration: underline;
 }
 
-.link-button:hover {
-  color: #e31c5f;
-}
