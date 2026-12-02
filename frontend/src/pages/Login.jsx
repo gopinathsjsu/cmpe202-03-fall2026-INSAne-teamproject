@@ -18,12 +18,26 @@ export default function Login({ onLogin }) {
 
     if (loading) return;
 
+    // Read what is actually in the fields. Browser autofill can
+    // show values without updating React state, which left the
+    // state empty and made the button appear to do nothing.
+    const fields = new FormData(event.currentTarget);
+    const emailValue = String(fields.get("email") || email).trim();
+    const passwordValue = String(fields.get("password") || password);
+
+    if (!emailValue || !passwordValue) {
+      setError("Enter your email and password.");
+      return;
+    }
+
+    setEmail(emailValue);
+    setPassword(passwordValue);
     setError("");
     setLoading(true);
 
     try {
       // Authenticate through Node.js backend
-      const user = await loginUser(email, password);
+      const user = await loginUser(emailValue, passwordValue);
 
       // Update application authentication state
       if (onLogin) {
@@ -60,7 +74,9 @@ export default function Login({ onLogin }) {
           <p>Log in to your Insane Stays account</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        {/* noValidate: show our own message instead of the
+            browser's silent required-field check. */}
+        <form onSubmit={handleSubmit} noValidate>
 
           <label htmlFor="email">
             Email address
@@ -68,6 +84,7 @@ export default function Login({ onLogin }) {
 
           <input
             id="email"
+            name="email"
             type="email"
             placeholder="Enter your email"
             value={email}
@@ -83,6 +100,7 @@ export default function Login({ onLogin }) {
 
           <input
             id="password"
+            name="password"
             type="password"
             placeholder="Enter your password"
             value={password}
