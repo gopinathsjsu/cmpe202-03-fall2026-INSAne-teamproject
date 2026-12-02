@@ -76,7 +76,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Search rentals by date, time, # guests, duration, availability
 - [x] Optional search filters: city / state / zip code
 - [x] Address search via Google Maps integration
-- [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, reviews & ratings, and the "booked today" count are live; video and cost-based sorting are not yet implemented
+- [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, cost rating ($ / $$ / $$$), price sorting, reviews & ratings, and the "booked today" count are live; video is not yet implemented
 - [x] View listing locations on Google Maps
 - [x] See nearby hospitals, pharmacies, schools, and grocery stores on each listing — found automatically from the listing's address ([details](docs/google-maps-setup.md#how-it-works))
 - [x] Book a stay (max. 14 days)
