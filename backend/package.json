@@ -9,7 +9,8 @@
     "test:coverage": "node --test --experimental-test-coverage \"tests/**/*.test.js\"",
     "geocode": "node scripts/geocodeProperties.js",
     "seed:messages": "node scripts/seedConversations.js",
-    "seed:bookings": "node scripts/seedBookings.js"
+    "seed:bookings": "node scripts/seedBookings.js",
+    "seed:listings": "node scripts/seedDemoListings.js"
   },
   "keywords": [],
   "author": "",
