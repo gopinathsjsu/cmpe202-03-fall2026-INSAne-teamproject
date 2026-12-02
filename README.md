@@ -36,13 +36,13 @@ An end-to-end vacation rental booking and management platform (similar to Airbnb
 
 ## Project Journal
 
-📓 **[Project Journal](docs/journal/)** — _TODO: link once the folder exists_
+📓 **[Project Journal](docs/journal/)** — 8 weekly scrum reports across 5 sprints, starting 12 October 2026
 
-The journal contains, for each week:
+The journal contains:
 
-- **Weekly Scrum Report** — what each member completed, what's next, what's blocked
-- **Sprint Backlog** — stories committed for the sprint
-- **Burndown Chart** — sprint progress
+- **Weekly Scrum Report** — for each member: what they worked on, what they plan next, and what is blocked waiting on a teammate ([week 1](docs/journal/week-01.md) to [week 8](docs/journal/week-08.md))
+- **Sprint Backlog** — stories per sprint ([sprint-backlog.md](docs/journal/sprint-backlog.md))
+- **Burndown Chart** — stories remaining at each week's end ([burndown.md](docs/journal/burndown.md))
 
 ### XP Core Values
 
@@ -60,9 +60,9 @@ We selected the following two XP core values to follow throughout the project:
 | Artifact | Link |
 |----------|------|
 | Product Backlog | _TODO_ |
-| Sprint Backlog | _TODO_ |
+| Sprint Backlog | [docs/journal/sprint-backlog.md](docs/journal/sprint-backlog.md) |
 | Task Board | _TODO_ |
-| Burndown Chart | _TODO_ |
+| Burndown Chart | [docs/journal/burndown.md](docs/journal/burndown.md) |
 
 ---
 
@@ -103,7 +103,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Approve new rentals for inclusion on the app
 - [ ] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, across all listings
 
-> Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `develop` @ `077e86b`.
+> Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `develop` @ `22d980e`.
 
 ---
 
