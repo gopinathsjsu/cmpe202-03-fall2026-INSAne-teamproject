@@ -15,6 +15,8 @@ const NOMINATIM_URL =
 // Google should answer well within this limit.
 const REQUEST_TIMEOUT_MS = 5000;
 
+const { tryUseGoogle } = require("./googleUsage");
+
 const hasGoogleKey = () =>
   Boolean(process.env.GOOGLE_MAPS_SERVER_KEY);
 
@@ -51,7 +53,7 @@ async function geocodeAddress(location) {
     return null;
   }
 
-  if (hasGoogleKey()) {
+  if (hasGoogleKey() && tryUseGoogle()) {
     const google = await geocodeWithGoogle(query);
 
     if (google) {

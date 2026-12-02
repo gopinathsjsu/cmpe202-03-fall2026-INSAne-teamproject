@@ -9,6 +9,8 @@
 // when it is not set or Google fails.
 // ==========================================
 
+const { tryUseGoogle } = require("./googleUsage");
+
 const GOOGLE_NEARBY_URL =
   "https://places.googleapis.com/v1/places:searchNearby";
 // Public Overpass servers are free but can be
@@ -261,7 +263,10 @@ async function searchOpenStreetMap({ latitude, longitude }) {
 // when every provider failed.
 // ==========================================
 async function findNearbyPlaces(origin) {
-  if (process.env.GOOGLE_MAPS_SERVER_KEY) {
+  if (
+    process.env.GOOGLE_MAPS_SERVER_KEY &&
+    tryUseGoogle(CATEGORIES.length)
+  ) {
     try {
       return pickClosest(await searchGoogle(origin), origin);
     } catch (error) {
