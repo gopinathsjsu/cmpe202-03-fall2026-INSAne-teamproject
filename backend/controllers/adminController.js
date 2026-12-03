@@ -477,7 +477,7 @@ const getAnalytics = async (req, res) => {
       ),
       pool.query(
         `SELECT
-           p.id, p.title, p.city, p.state, p.zip_code,
+           p.id, p.title, p.city, p.state, p.zip_code, p.country,
            COUNT(b.id)::int AS bookings,
            COALESCE(SUM(b.total_price), 0)::float8 AS revenue
          FROM bookings b

@@ -30,6 +30,7 @@ import NearbyPlaces from "../components/NearbyPlaces";
 import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
 import BookedTodayBadge from "../components/BookedTodayBadge";
+import { formatLocation } from "../utils/address";
 
 // ==========================================
 // HELPER: GET TODAY'S DATE
@@ -549,10 +550,7 @@ export default function PropertyDetails() {
 
       {/* PROPERTY LOCATION */}
       <p className="property-location">
-        {property.city}, {property.state}
-        {property.zip_code
-          ? ` ${property.zip_code}`
-          : ""}
+        {formatLocation(property, { withZip: true })}
       </p>
 
       {/* BOOKINGS MADE TODAY */}
@@ -630,7 +628,7 @@ export default function PropertyDetails() {
 
           <p>
             {property.description ||
-              `Enjoy your stay at ${property.title}, located in ${property.city}, ${property.state}.`}
+              `Enjoy your stay at ${property.title}, located in ${formatLocation(property)}.`}
           </p>
 
           {/* PROPERTY CAPACITY */}

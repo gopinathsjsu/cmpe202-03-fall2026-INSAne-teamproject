@@ -42,6 +42,7 @@ function placeToAddress(place) {
       true
     ),
     zipCode: getComponent(components, "postal_code"),
+    country: getComponent(components, "country", true),
     latitude: place.location?.lat() ?? null,
     longitude: place.location?.lng() ?? null,
   };
@@ -51,15 +52,19 @@ function placeToAddress(place) {
 // ADDRESS AUTOCOMPLETE
 // A normal text input with Google Places
 // suggestions. Without a key it is a plain
-// input. onPlaceSelect receives:
+// input. country (an ISO code such as "JP")
+// limits suggestions to that country; without
+// it, suggestions are worldwide.
+// onPlaceSelect receives:
 // { formattedAddress, streetAddress, city,
-//   state, zipCode, latitude, longitude }
+//   state, zipCode, country, latitude, longitude }
 // ==========================================
 export default function AddressAutocomplete({
   value,
   onChange,
   onPlaceSelect,
   placeTypes,
+  country,
   ...inputProps
 }) {
   const listId = useId();
@@ -114,8 +119,11 @@ export default function AddressAutocomplete({
         const request = {
           input,
           sessionToken: sessionTokenRef.current,
-          includedRegionCodes: ["us"],
         };
+
+        if (country) {
+          request.includedRegionCodes = [country.toLowerCase()];
+        }
 
         if (placeTypes) {
           request.includedPrimaryTypes = placeTypes;
@@ -146,7 +154,7 @@ export default function AddressAutocomplete({
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [enabled, value, placeTypes]);
+  }, [enabled, value, placeTypes, country]);
 
   // ==========================================
   // SELECT A SUGGESTION

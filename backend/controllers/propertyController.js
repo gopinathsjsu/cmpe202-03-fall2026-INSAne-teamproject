@@ -59,6 +59,7 @@ function validatePropertyBody(
     city,
     state,
     zipCode,
+    country,
     price,
     guests,
     bedrooms,
@@ -72,16 +73,47 @@ function validatePropertyBody(
     checkOutTime,
   } = body || {};
 
+  // Missing country: US rules. An edit without
+  // a country keeps the listing's current one.
+  if (
+    country !== undefined &&
+    country !== null &&
+    (typeof country !== "string" ||
+      !/^[A-Za-z]{2}$/.test(country.trim()))
+  ) {
+    return {
+      error: "Country must be a 2-letter country code",
+    };
+  }
+
+  const countryCode = country ? country.trim().toUpperCase() : null;
+  const isUnitedStates = !countryCode || countryCode === "US";
+
   if (
     typeof title !== "string" ||
     !title.trim() ||
     typeof city !== "string" ||
-    !city.trim() ||
-    typeof state !== "string" ||
-    !state.trim()
+    !city.trim()
   ) {
     return {
-      error: "Title, city, and state are required",
+      error: "Title and city are required",
+    };
+  }
+
+  if (
+    state !== undefined &&
+    state !== null &&
+    typeof state !== "string"
+  ) {
+    return {
+      error: "State must be text",
+    };
+  }
+
+  // Many countries have no states or provinces.
+  if (isUnitedStates && !state?.trim()) {
+    return {
+      error: "State is required for US listings",
     };
   }
 
@@ -164,10 +196,21 @@ function validatePropertyBody(
 
   if (
     zipCode &&
+    isUnitedStates &&
     !/^\d{5}$/.test(zipCode.trim())
   ) {
     return {
       error: "ZIP code must contain 5 digits",
+    };
+  }
+
+  if (
+    zipCode &&
+    !isUnitedStates &&
+    !/^[A-Za-z0-9][A-Za-z0-9 -]{0,8}[A-Za-z0-9]$/.test(zipCode.trim())
+  ) {
+    return {
+      error: "Postal code must be 2 to 10 letters, digits, spaces, or dashes",
     };
   }
 
@@ -218,8 +261,9 @@ function validatePropertyBody(
       title: title.trim(),
       description: description?.trim() || null,
       city: city.trim(),
-      state: state.trim(),
+      state: state?.trim() || null,
       zipCode: zipCode?.trim() || null,
+      country: countryCode,
       price: numericPrice,
       guests: numericGuests,
       bedrooms: numericBedrooms,
@@ -268,13 +312,15 @@ async function insertProperty(hostId, p, status) {
         available_from,
         available_to,
         check_in_time,
-        check_out_time
+        check_out_time,
+        country
       )
       VALUES (
         $1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11,
-        $18,
-        $12, $13, $14, $15, $16, $17
+        $19,
+        $12, $13, $14, $15, $16, $17,
+        $18
       )
       RETURNING *`,
       [
@@ -295,6 +341,7 @@ async function insertProperty(hostId, p, status) {
         p.schedule.availableTo,
         p.schedule.checkInTime,
         p.schedule.checkOutTime,
+        p.country || "US",
         status,
       ]
     );
@@ -355,12 +402,14 @@ async function updatePropertyRecord(
        available_to = COALESCE($14, available_to),
        check_in_time = COALESCE($15, check_in_time),
        check_out_time = COALESCE($16, check_out_time),
+       country = COALESCE($20::text, country),
        -- Clear stale coordinates when the location changes.
        latitude = CASE
          WHEN address IS DISTINCT FROM COALESCE($11, address)
            OR city IS DISTINCT FROM $3::text
            OR state IS DISTINCT FROM $4::text
            OR zip_code IS DISTINCT FROM $5::text
+           OR country IS DISTINCT FROM COALESCE($20::text, country)
          THEN NULL
          ELSE latitude
        END,
@@ -369,6 +418,7 @@ async function updatePropertyRecord(
            OR city IS DISTINCT FROM $3::text
            OR state IS DISTINCT FROM $4::text
            OR zip_code IS DISTINCT FROM $5::text
+           OR country IS DISTINCT FROM COALESCE($20::text, country)
          THEN NULL
          ELSE longitude
        END,
@@ -396,6 +446,7 @@ async function updatePropertyRecord(
       id,
       hostId,
       status,
+      p.country,
     ]
   );
 
@@ -548,6 +599,7 @@ const publicColumns = `
   city,
   state,
   zip_code,
+  country,
   price_per_night,
   max_guests,
   bedrooms,
@@ -673,9 +725,9 @@ function validateAreaQuery(query) {
 
 // ==========================================
 // LISTING FILTERS
-// ?city=Austin&state=TX&zip=78704
-// City and state ignore letter case; ZIP must match.
-// Blank values are ignored.
+// ?city=Austin&state=TX&zip=78704&country=US
+// City, state, and country ignore letter case;
+// ZIP must match. Blank values are ignored.
 // ==========================================
 function buildListingFilters(query) {
   const conditions = [];
@@ -687,6 +739,12 @@ function buildListingFilters(query) {
   const city = text(query?.city);
   const state = text(query?.state);
   const zip = text(query?.zip);
+  const country = text(query?.country);
+
+  if (country) {
+    values.push(country);
+    conditions.push(`country = UPPER($${values.length})`);
+  }
 
   if (city) {
     values.push(city);

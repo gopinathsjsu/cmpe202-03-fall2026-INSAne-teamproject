@@ -16,6 +16,7 @@ async function updatePropertyLocation(property) {
     city: property.city,
     state: property.state,
     zipCode: property.zip_code,
+    country: property.country,
   });
 
   if (!coordinates) {
@@ -31,8 +32,9 @@ async function updatePropertyLocation(property) {
      WHERE id = $3
        AND address IS NOT DISTINCT FROM $4
        AND city = $5
-       AND state = $6
+       AND state IS NOT DISTINCT FROM $6
        AND zip_code IS NOT DISTINCT FROM $7
+       AND country = COALESCE($8, 'US')
      RETURNING id`,
     [
       coordinates.latitude,
@@ -42,6 +44,7 @@ async function updatePropertyLocation(property) {
       property.city,
       property.state,
       property.zip_code,
+      property.country || null,
     ]
   );
 

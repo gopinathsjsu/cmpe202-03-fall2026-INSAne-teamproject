@@ -6,6 +6,13 @@ import {
 } from "react-router-dom";
 
 import AddressAutocomplete from "../components/AddressAutocomplete";
+import CountrySelect from "../components/CountrySelect";
+import {
+  addressLabels,
+  isUnitedStates,
+  validateAddress,
+} from "../utils/address";
+import { DEFAULT_COUNTRY } from "../utils/countries";
 import {
   getMyHostProperties,
   updateHostProperty,
@@ -35,6 +42,7 @@ const initialForm = {
   city: "",
   state: "",
   zipCode: "",
+  country: DEFAULT_COUNTRY,
   contactInfo: "",
   price: "",
   guests: 1,
@@ -107,6 +115,7 @@ function propertyToForm(property) {
     city: property.city || "",
     state: property.state || "",
     zipCode: property.zip_code || "",
+    country: property.country || DEFAULT_COUNTRY,
     contactInfo: property.contact_info || "",
     price: property.price_per_night ?? "",
     guests: property.max_guests ?? 1,
@@ -217,6 +226,7 @@ export default function EditListing({ user }) {
       city: place.city || previous.city,
       state: place.state || previous.state,
       zipCode: place.zipCode || previous.zipCode,
+      country: place.country || previous.country,
     }));
   }
 
@@ -249,14 +259,15 @@ export default function EditListing({ user }) {
       return;
     }
 
-    if (
-      !form.title.trim() ||
-      !form.city.trim() ||
-      !form.state.trim()
-    ) {
-      setError(
-        "Property name, city, and state are required."
-      );
+    if (!form.title.trim()) {
+      setError("Property name is required.");
+      return;
+    }
+
+    const addressError = validateAddress(form);
+
+    if (addressError) {
+      setError(addressError);
       return;
     }
 
@@ -293,15 +304,6 @@ export default function EditListing({ user }) {
       bedrooms < 1
     ) {
       setError("Bedrooms must be at least 1.");
-      return;
-    }
-
-    // Validate ZIP code
-    if (
-      form.zipCode.trim() &&
-      !/^\d{5}$/.test(form.zipCode.trim())
-    ) {
-      setError("Please enter a valid 5-digit ZIP code.");
       return;
     }
 
@@ -352,6 +354,7 @@ export default function EditListing({ user }) {
       city: form.city.trim(),
       state: form.state.trim(),
       zipCode: form.zipCode.trim(),
+      country: form.country,
       contactInfo: form.contactInfo.trim(),
 
       price,
@@ -431,6 +434,9 @@ export default function EditListing({ user }) {
   // ==========================================
   // EDIT LISTING FORM
   // ==========================================
+  const unitedStates = isUnitedStates(form.country);
+  const labels = addressLabels(form.country);
+
   return (
     <main className="add-listing-page">
 
@@ -490,6 +496,20 @@ export default function EditListing({ user }) {
           required
         />
 
+        {/* COUNTRY */}
+        <label htmlFor="edit-country">
+          Country
+        </label>
+
+        <CountrySelect
+          id="edit-country"
+          name="country"
+          value={form.country}
+          onChange={handleChange}
+          disabled={saving}
+          required
+        />
+
         {/* STREET ADDRESS */}
         <label htmlFor="edit-address">
           Street Address
@@ -502,6 +522,7 @@ export default function EditListing({ user }) {
           value={form.address}
           onChange={handleChange}
           onPlaceSelect={handleAddressSelect}
+          country={form.country}
           disabled={saving}
         />
 
@@ -525,7 +546,7 @@ export default function EditListing({ user }) {
 
           <div>
             <label htmlFor="edit-state">
-              State
+              {labels.state}
             </label>
 
             <input
@@ -534,13 +555,13 @@ export default function EditListing({ user }) {
               value={form.state}
               onChange={handleChange}
               disabled={saving}
-              required
+              required={unitedStates}
             />
           </div>
 
           <div>
             <label htmlFor="edit-zipCode">
-              ZIP Code
+              {labels.zipCode}
             </label>
 
             <input
@@ -549,8 +570,8 @@ export default function EditListing({ user }) {
               value={form.zipCode}
               onChange={handleChange}
               disabled={saving}
-              maxLength={5}
-              inputMode="numeric"
+              maxLength={unitedStates ? 5 : 10}
+              inputMode={unitedStates ? "numeric" : "text"}
             />
           </div>
 

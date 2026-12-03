@@ -5,6 +5,7 @@ import { Search, X } from "lucide-react";
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
+import { countryName } from "../utils/countries";
 import { filterByName } from "../utils/filterByName";
 import { SORT_OPTIONS, sortProperties } from "../utils/sortProperties";
 import { getBackendProperties } from "../services/backendProperties";
@@ -378,6 +379,9 @@ export default function Home() {
       property.city,
       property.state,
       property.zip_code,
+      property.country && property.country !== "US"
+        ? countryName(property.country)
+        : "",
     ]
       .filter(Boolean)
       .join(" ")

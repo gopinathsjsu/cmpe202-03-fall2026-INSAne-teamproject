@@ -40,9 +40,21 @@ function buildAddressQuery({
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
+// The listing's ISO country code; US when
+// missing or invalid.
+function countryCodeOf(location) {
+  const code =
+    typeof location?.country === "string"
+      ? location.country.trim().toUpperCase()
+      : "";
+
+  return /^[A-Z]{2}$/.test(code) ? code : "US";
+}
+
 // ==========================================
 // GEOCODE ADDRESS
 // Resolves to { latitude, longitude } or null.
+// Results are limited to the listing's country.
 // Never throws: a failed lookup must not block
 // a host from saving a listing.
 // ==========================================
@@ -53,15 +65,17 @@ async function geocodeAddress(location) {
     return null;
   }
 
+  const country = countryCodeOf(location);
+
   if (hasGoogleKey() && tryUseGoogle()) {
-    const google = await geocodeWithGoogle(query);
+    const google = await geocodeWithGoogle(query, country);
 
     if (google) {
       return google;
     }
   }
 
-  const found = await geocodeWithNominatim(query);
+  const found = await geocodeWithNominatim(query, country);
 
   if (found) {
     return found;
@@ -75,14 +89,14 @@ async function geocodeAddress(location) {
   });
 
   return area && area !== query
-    ? geocodeWithNominatim(area)
+    ? geocodeWithNominatim(area, country)
     : null;
 }
 
-async function geocodeWithGoogle(query) {
+async function geocodeWithGoogle(query, country) {
   const params = new URLSearchParams({
     address: query,
-    components: "country:US",
+    components: `country:${country}`,
     key: process.env.GOOGLE_MAPS_SERVER_KEY,
   });
 
@@ -137,12 +151,12 @@ async function geocodeWithGoogle(query) {
 
 // Free fallback. Nominatim asks for a User-Agent
 // and at most one request per second.
-async function geocodeWithNominatim(query) {
+async function geocodeWithNominatim(query, country) {
   const params = new URLSearchParams({
     q: query,
     format: "json",
     limit: "1",
-    countrycodes: "us",
+    countrycodes: country.toLowerCase(),
   });
 
   try {

@@ -7,6 +7,7 @@ import {
 } from "../services/hostProperties";
 
 import { getHostBookings } from "../services/bookings";
+import { formatLocation } from "../utils/address";
 
 // ==========================================
 // HELPER: FORMAT PRICE
@@ -290,7 +291,7 @@ export default function HostDashboard({ user }) {
 
                   {/* LOCATION */}
                   <p>
-                    {listing.city}, {listing.state}
+                    {formatLocation(listing)}
                   </p>
 
                   {/* CAPACITY AND PRICE */}

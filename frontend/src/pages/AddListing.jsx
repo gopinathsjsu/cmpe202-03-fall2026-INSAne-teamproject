@@ -2,6 +2,13 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createHostProperty } from "../services/hostProperties";
 import AddressAutocomplete from "../components/AddressAutocomplete";
+import CountrySelect from "../components/CountrySelect";
+import {
+  addressLabels,
+  isUnitedStates,
+  validateAddress,
+} from "../utils/address";
+import { DEFAULT_COUNTRY } from "../utils/countries";
 
 // ==========================================
 // INITIAL FORM DATA
@@ -13,6 +20,7 @@ const initialForm = {
   city: "",
   state: "",
   zipCode: "",
+  country: DEFAULT_COUNTRY,
   contactInfo: "",
   price: "",
   guests: 1,
@@ -86,6 +94,7 @@ export default function AddListing({ user }) {
       city: place.city || previous.city,
       state: place.state || previous.state,
       zipCode: place.zipCode || previous.zipCode,
+      country: place.country || previous.country,
     }));
   }
 
@@ -118,14 +127,15 @@ export default function AddListing({ user }) {
       return;
     }
 
-    if (
-      !form.title.trim() ||
-      !form.city.trim() ||
-      !form.state.trim()
-    ) {
-      setError(
-        "Property name, city and state are required."
-      );
+    if (!form.title.trim()) {
+      setError("Property name is required.");
+      return;
+    }
+
+    const addressError = validateAddress(form);
+
+    if (addressError) {
+      setError(addressError);
       return;
     }
 
@@ -151,14 +161,6 @@ export default function AddListing({ user }) {
 
     if (!Number.isInteger(bedrooms) || bedrooms < 1) {
       setError("Bedrooms must be at least 1.");
-      return;
-    }
-
-    if (
-      form.zipCode.trim() &&
-      !/^\d{5}$/.test(form.zipCode.trim())
-    ) {
-      setError("Please enter a valid 5-digit ZIP code.");
       return;
     }
 
@@ -202,6 +204,7 @@ export default function AddListing({ user }) {
       city: form.city.trim(),
       state: form.state.trim(),
       zipCode: form.zipCode.trim(),
+      country: form.country,
       contactInfo: form.contactInfo.trim(),
       price,
       guests,
@@ -233,6 +236,9 @@ export default function AddListing({ user }) {
       setLoading(false);
     }
   }
+
+  const unitedStates = isUnitedStates(form.country);
+  const labels = addressLabels(form.country);
 
   return (
     <main className="add-listing-page">
@@ -289,6 +295,19 @@ export default function AddListing({ user }) {
           required
         />
 
+        <label htmlFor="country">
+          Country
+        </label>
+
+        <CountrySelect
+          id="country"
+          name="country"
+          value={form.country}
+          onChange={handleChange}
+          disabled={loading}
+          required
+        />
+
         <label htmlFor="address">
           Street Address
         </label>
@@ -299,6 +318,7 @@ export default function AddListing({ user }) {
           value={form.address}
           onChange={handleChange}
           onPlaceSelect={handleAddressSelect}
+          country={form.country}
           disabled={loading}
           required
         />
@@ -318,7 +338,7 @@ export default function AddListing({ user }) {
           </div>
 
           <div>
-            <label htmlFor="state">State</label>
+            <label htmlFor="state">{labels.state}</label>
 
             <input
               id="state"
@@ -326,12 +346,12 @@ export default function AddListing({ user }) {
               value={form.state}
               onChange={handleChange}
               disabled={loading}
-              required
+              required={unitedStates}
             />
           </div>
 
           <div>
-            <label htmlFor="zipCode">ZIP Code</label>
+            <label htmlFor="zipCode">{labels.zipCode}</label>
 
             <input
               id="zipCode"
@@ -339,9 +359,9 @@ export default function AddListing({ user }) {
               value={form.zipCode}
               onChange={handleChange}
               disabled={loading}
-              maxLength={5}
-              inputMode="numeric"
-              required
+              maxLength={unitedStates ? 5 : 10}
+              inputMode={unitedStates ? "numeric" : "text"}
+              required={unitedStates}
             />
           </div>
         </div>
