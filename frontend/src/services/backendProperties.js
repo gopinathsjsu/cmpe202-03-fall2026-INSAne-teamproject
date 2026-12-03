@@ -102,3 +102,39 @@ export async function getPropertyNearbyPlaces(id) {
     places: Array.isArray(data.places) ? data.places : [],
   };
 }
+
+// ==========================================
+// GET WEATHER FOR A STAY
+// Pass { start, end } as YYYY-MM-DD, or
+// nothing for the next 7 days.
+// ==========================================
+export async function getPropertyWeather(id, stay) {
+  let response;
+
+  const query =
+    stay?.start && stay?.end
+      ? `?${new URLSearchParams({ start: stay.start, end: stay.end })}`
+      : "";
+
+  try {
+    response = await fetch(
+      `${API_URL}/${encodeURIComponent(id)}/weather${query}`
+    );
+  } catch {
+    throw new Error("Failed to connect to the backend.");
+  }
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to retrieve weather."
+    );
+  }
+
+  return {
+    status: data.status || "ok",
+    kind: data.kind || null,
+    days: Array.isArray(data.days) ? data.days : [],
+  };
+}

@@ -5,6 +5,10 @@ const {
 const {
   getNearbyPlaces,
 } = require("../services/propertyNearbyPlacesService");
+const {
+  getStayWeather,
+  resolveStayDates,
+} = require("../services/weatherService");
 
 // ==========================================
 // VALIDATION HELPERS
@@ -971,6 +975,83 @@ const getPropertyNearbyPlaces = async (req, res) => {
   }
 };
 
+// ==========================================
+// GET /api/properties/:id/weather
+// Daily weather for a stay at one approved
+// property. Optional ?start=&end= (YYYY-MM-DD);
+// without them, the next 7 days.
+// ==========================================
+const getPropertyWeather = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isPositiveId(id)) {
+      return res.status(400).json({
+        message: "Invalid property ID",
+      });
+    }
+
+    const dates = resolveStayDates({
+      start: req.query.start,
+      end: req.query.end,
+    });
+
+    if (dates.error) {
+      return res.status(400).json({
+        message: dates.error,
+      });
+    }
+
+    // Exact coordinates stay on the server; only
+    // the weather is sent back.
+    const result = await pool.query(
+      `SELECT latitude, longitude
+       FROM properties
+       WHERE id = $1
+         AND status = 'approved'`,
+      [id]
+    );
+
+    const property = result.rows[0];
+
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
+
+    if (property.latitude === null || property.longitude === null) {
+      return res.status(200).json({
+        status: "no_location",
+        kind: null,
+        start: dates.start,
+        end: dates.end,
+        days: [],
+      });
+    }
+
+    const weather = await getStayWeather({
+      latitude: property.latitude,
+      longitude: property.longitude,
+      start: dates.start,
+      end: dates.end,
+    });
+
+    return res.status(200).json({
+      ...weather,
+      start: dates.start,
+      end: dates.end,
+    });
+
+  } catch (error) {
+    console.error("Get property weather error:", error);
+
+    return res.status(500).json({
+      message: "Failed to retrieve weather",
+    });
+  }
+};
+
 module.exports = {
   buildListingFilters,
   validatePropertyBody,
@@ -984,6 +1065,7 @@ module.exports = {
   getApprovedProperties,
   getPropertyById,
   getPropertyNearbyPlaces,
+  getPropertyWeather,
   updateProperty,
   deleteProperty,
 };

@@ -3607,3 +3607,110 @@ mark.search-hit {
     padding: 22px;
   }
 }
+
+/* ==========================================
+   WEATHER FOR YOUR STAY (listing details page)
+========================================== */
+.weather-for-stay {
+  margin-top: 32px;
+}
+
+.weather-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.weather-kind {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f7f7f7;
+  color: #717171;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.weather-kind--forecast {
+  background: #fff1f3;
+  color: #e31c5f;
+}
+
+.weather-days {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.weather-day {
+  flex: 0 0 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px solid #ebebeb;
+  border-radius: 12px;
+  text-align: center;
+  scroll-snap-align: start;
+}
+
+.weather-day-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.weather-day-date {
+  color: #717171;
+  font-size: 12px;
+}
+
+.weather-icon {
+  margin: 6px 0 2px;
+  color: #717171;
+}
+
+.weather-icon--clear,
+.weather-icon--partly-cloudy {
+  color: #f5a623;
+}
+
+.weather-icon--rain,
+.weather-icon--drizzle,
+.weather-icon--thunderstorm {
+  color: #3b82c4;
+}
+
+.weather-condition {
+  color: #717171;
+  font-size: 12px;
+}
+
+.weather-temps {
+  display: flex;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.weather-low {
+  color: #717171;
+}
+
+.weather-rain {
+  color: #717171;
+  font-size: 12px;
+}
+
+.weather-credit {
+  margin: 6px 0 0;
+  color: #717171;
+  font-size: 11px;
+}
+
+.weather-credit a {
+  text-decoration: underline;
+}

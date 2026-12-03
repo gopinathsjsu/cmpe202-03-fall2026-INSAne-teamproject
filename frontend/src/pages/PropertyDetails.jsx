@@ -27,6 +27,7 @@ import {
 
 import PropertyMap from "../components/PropertyMap";
 import NearbyPlaces from "../components/NearbyPlaces";
+import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
 import BookedTodayBadge from "../components/BookedTodayBadge";
 
@@ -306,6 +307,8 @@ export default function PropertyDetails() {
     Number.isFinite(nights) &&
     nights >= 1 &&
     nights <= 14;
+
+  const stayDatesValid = validNights && checkIn >= today;
 
   const total = validNights
     ? nights * price
@@ -681,6 +684,19 @@ export default function PropertyDetails() {
                 </p>
               </>
             )}
+
+          {/* ==================================
+              WEATHER FOR THE STAY (Open-Meteo)
+              Uses the booking card's dates once
+              they are valid.
+          ================================== */}
+          {getPropertyPosition(property) && (
+            <WeatherForStay
+              propertyId={property.id}
+              start={stayDatesValid ? checkIn : null}
+              end={stayDatesValid ? checkOut : null}
+            />
+          )}
 
           {/* ==================================
               NEARBY PLACES (found automatically)

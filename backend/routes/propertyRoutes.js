@@ -6,6 +6,7 @@ const {
   getApprovedProperties,
   getPropertyById,
   getPropertyNearbyPlaces,
+  getPropertyWeather,
   updateProperty,
   deleteProperty
 } = require("../controllers/propertyController");
@@ -70,5 +71,9 @@ router.get("/:id", getPropertyById);
 // Nearby hospitals, pharmacies, schools, and
 // grocery stores for one approved property
 router.get("/:id/nearby", getPropertyNearbyPlaces);
+
+// Daily weather for a stay: the forecast, or
+// last year's weather for dates further out
+router.get("/:id/weather", getPropertyWeather);
 
 module.exports = router;
