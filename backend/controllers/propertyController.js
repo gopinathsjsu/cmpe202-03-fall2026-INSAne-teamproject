@@ -623,6 +623,55 @@ function validateNearbyQuery(query) {
 }
 
 // ==========================================
+// MAP AREA QUERY
+// ?north=&south=&east=&west= from the map's
+// visible area ("Search this area"). All four
+// or none. A zoomed-out map can cross the date
+// line, and then west is greater than east.
+// ==========================================
+const AREA_KEYS = ["north", "south", "east", "west"];
+
+function validateAreaQuery(query) {
+  const given = AREA_KEYS.filter(
+    (key) => query?.[key] !== undefined
+  );
+
+  if (given.length === 0) {
+    return { values: null };
+  }
+
+  if (
+    given.length !== AREA_KEYS.length ||
+    !AREA_KEYS.every((key) => isNumericParam(query[key]))
+  ) {
+    return {
+      error: "north, south, east, and west must all be valid numbers",
+    };
+  }
+
+  const [north, south, east, west] = AREA_KEYS.map((key) =>
+    Number(query[key])
+  );
+
+  if (
+    south < -90 ||
+    north > 90 ||
+    west < -180 ||
+    west > 180 ||
+    east < -180 ||
+    east > 180 ||
+    south >= north ||
+    west === east
+  ) {
+    return {
+      error: "The map area must have south below north and a valid west and east",
+    };
+  }
+
+  return { values: { north, south, east, west } };
+}
+
+// ==========================================
 // LISTING FILTERS
 // ?city=Austin&state=TX&zip=78704
 // City and state ignore letter case; ZIP must match.
@@ -683,7 +732,32 @@ const getApprovedProperties = async (req, res) => {
       });
     }
 
+    const area = validateAreaQuery(req.query);
+
+    if (area.error) {
+      return res.status(400).json({
+        message: area.error,
+      });
+    }
+
     const filters = buildListingFilters(req.query);
+
+    // Match on the rounded public coordinates, the
+    // same ones the map pins are drawn from.
+    if (area.values) {
+      const { north, south, east, west } = area.values;
+      const first = filters.values.length + 1;
+
+      filters.values.push(south, north, west, east);
+      filters.conditions.push(
+        `ROUND(latitude::numeric, 2) BETWEEN $${first} AND $${first + 1}`,
+        // Across the date line the area wraps: keep
+        // everything east of west OR west of east.
+        west < east
+          ? `ROUND(longitude::numeric, 2) BETWEEN $${first + 2} AND $${first + 3}`
+          : `(ROUND(longitude::numeric, 2) >= $${first + 2} OR ROUND(longitude::numeric, 2) <= $${first + 3})`
+      );
+    }
 
     const result = await pool.query(
       `SELECT ${publicColumns}
@@ -1054,6 +1128,7 @@ const getPropertyWeather = async (req, res) => {
 
 module.exports = {
   buildListingFilters,
+  validateAreaQuery,
   validatePropertyBody,
   isPositiveId,
   insertProperty,

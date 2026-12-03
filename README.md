@@ -78,6 +78,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Address search via Google Maps integration
 - [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, cost rating ($ / $$ / $$$), price sorting, reviews & ratings, and the "booked today" count are live; video is not yet implemented
 - [x] View listing locations on Google Maps
+- [x] Search this area — move or zoom the results map, then show only the stays inside it
 - [x] See nearby hospitals, pharmacies, schools, and grocery stores on each listing — found automatically from the listing's address ([details](docs/google-maps-setup.md#how-it-works))
 - [x] See the weather for your stay on each listing — the forecast for stays in the next 16 days, or last year's weather for the same dates further out ([Open-Meteo](https://open-meteo.com/), free, no key)
 - [x] Book a stay (max. 14 days)

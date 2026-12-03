@@ -80,6 +80,16 @@ export default function Home() {
   const searchPlace = appliedFilters?.place || null;
 
   // ==========================================
+  // "SEARCH THIS AREA" STATES
+  // Set from the map's visible area; replaces the
+  // address search until cleared.
+  // ==========================================
+  const [areaBounds, setAreaBounds] = useState(null);
+  const [areaProperties, setAreaProperties] = useState([]);
+  const [areaLoading, setAreaLoading] = useState(false);
+  const [areaError, setAreaError] = useState("");
+
+  // ==========================================
   // LOAD APPROVED PROPERTIES FROM POSTGRESQL
   // ==========================================
   useEffect(() => {
@@ -166,6 +176,79 @@ export default function Home() {
   }, [searchLatitude, searchLongitude, radiusMiles]);
 
   // ==========================================
+  // LOAD PROPERTIES IN THE SEARCHED MAP AREA
+  // The previous results stay on screen while
+  // the new ones load, so the map never jumps.
+  // ==========================================
+  useEffect(() => {
+    if (!areaBounds) {
+      return;
+    }
+
+    let active = true;
+
+    async function loadAreaProperties() {
+      setAreaLoading(true);
+      setAreaError("");
+
+      try {
+        const data = await getBackendProperties({
+          bounds: areaBounds,
+        });
+
+        if (active) {
+          setAreaProperties(data);
+        }
+      } catch (err) {
+        if (active) {
+          setAreaError(
+            err.message || "Failed to search this area."
+          );
+        }
+      } finally {
+        if (active) {
+          setAreaLoading(false);
+        }
+      }
+    }
+
+    loadAreaProperties();
+
+    return () => {
+      active = false;
+    };
+  }, [areaBounds]);
+
+  function handleSearchArea(bounds) {
+    // Keep showing the current results until
+    // the first area search answers.
+    if (!areaBounds) {
+      setAreaProperties(sourceProperties);
+    }
+
+    setAreaBounds(bounds);
+
+    // The map area replaces any typed or chosen
+    // location; dates and guests still apply.
+    setLocation("");
+    setSelectedPlace(null);
+
+    if (appliedFilters) {
+      setAppliedFilters({
+        ...appliedFilters,
+        location: "",
+        place: null,
+      });
+    }
+  }
+
+  function clearAreaSearch() {
+    setAreaBounds(null);
+    setAreaProperties([]);
+    setAreaError("");
+  }
+
+  // ==========================================
   // HANDLE LOCATION INPUT
   // ==========================================
   function handleLocationChange(event) {
@@ -235,6 +318,9 @@ export default function Home() {
       return;
     }
 
+    // A new search replaces the map area search.
+    clearAreaSearch();
+
     setAppliedFilters({
       // A chosen Google address searches by
       // distance instead of matching text.
@@ -261,18 +347,26 @@ export default function Home() {
     setSelectedPlace(null);
     setNearbyProperties([]);
     setNearbyError("");
+    clearAreaSearch();
   }
 
   // ==========================================
   // FILTER PROPERTIES
   // ==========================================
-  const sourceProperties = searchPlace
+  const sourceProperties = areaBounds
+    ? areaProperties
+    : searchPlace
     ? nearbyProperties
     : properties;
 
-  const isLoading = loading || (searchPlace && nearbyLoading);
+  // An area search keeps the old results on
+  // screen while loading, so it is not counted.
+  const isLoading =
+    loading || (!areaBounds && searchPlace && nearbyLoading);
+
   const currentError =
-    loadError || (searchPlace ? nearbyError : "");
+    loadError ||
+    (areaBounds ? areaError : searchPlace ? nearbyError : "");
 
   const filteredProperties = sourceProperties.filter((property) => {
     if (!appliedFilters) {
@@ -456,12 +550,29 @@ export default function Home() {
         <div className="listings-heading">
           <div>
             <h2>
-              {appliedFilters
+              {areaBounds
+                ? "Stays in this map area"
+                : appliedFilters
                 ? "Search Results"
                 : "Explore Amazing Stays"}
             </h2>
 
-            {searchPlace ? (
+            {areaBounds ? (
+              <p className="area-search-summary">
+                <span role="status">
+                  {areaLoading
+                    ? "Searching this area..."
+                    : "Showing stays inside the map."}
+                </span>{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={clearAreaSearch}
+                >
+                  Clear map area
+                </button>
+              </p>
+            ) : searchPlace ? (
               <p className="nearby-search-summary">
                 <label htmlFor="radius">Within</label>{" "}
                 <select
@@ -593,6 +704,33 @@ export default function Home() {
               Clear name search
             </button>
           </div>
+        ) : areaBounds && filteredProperties.length === 0 ? (
+
+          /* EMPTY MAP AREA: keep the map so the
+             user can move it and search again */
+          <>
+            <PropertyMap
+              properties={[]}
+              area={areaBounds}
+              onSearchArea={handleSearchArea}
+            />
+
+            <div className="empty-results">
+              <h3>No stays in this area</h3>
+              <p>
+                Zoom out or move the map, then search
+                this area again.
+              </p>
+
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={clearAreaSearch}
+              >
+                Clear map area
+              </button>
+            </div>
+          </>
         ) : filteredProperties.length === 0 ? (
 
           /* EMPTY STATE */
@@ -623,6 +761,8 @@ export default function Home() {
             {/* RESULTS MAP */}
             <PropertyMap
               properties={sortedProperties}
+              area={areaBounds}
+              onSearchArea={handleSearchArea}
               onSelect={(property) =>
                 navigate(`/properties/${property.id}`)
               }

@@ -139,3 +139,78 @@ test("GET properties returns 500 when the query fails", async () => {
 
   assert.equal(res.statusCode, 500);
 });
+
+test("validateAreaQuery ignores a query with no map area", () => {
+  const { controller } = loadController();
+
+  assert.deepEqual(controller.validateAreaQuery({}), { values: null });
+  assert.deepEqual(controller.validateAreaQuery(undefined), { values: null });
+});
+
+test("validateAreaQuery accepts a valid map area", () => {
+  const { controller } = loadController();
+
+  assert.deepEqual(
+    controller.validateAreaQuery({ north: "38", south: "37", east: "-121", west: "-123" }),
+    { values: { north: 38, south: 37, east: -121, west: -123 } }
+  );
+});
+
+test("validateAreaQuery rejects a partial or invalid map area", () => {
+  const { controller } = loadController();
+  const bad = [
+    { north: "38", south: "37" },
+    { north: "38", south: "37", east: "-121", west: "abc" },
+    { north: "38", south: "37", east: "-121", west: "" },
+    { north: "37", south: "38", east: "-121", west: "-123" },
+    { north: "38", south: "37", east: "-121", west: "-121" },
+    { north: "95", south: "37", east: "-121", west: "-123" },
+    { north: "38", south: "37", east: "190", west: "-123" },
+  ];
+
+  for (const query of bad) {
+    assert.ok(controller.validateAreaQuery(query).error, JSON.stringify(query));
+  }
+});
+
+test("GET properties with a map area filters on the rounded coordinates", async () => {
+  const { controller, queries } = loadController([{ id: "3" }]);
+  const res = fakeResponse();
+
+  await controller.getApprovedProperties(
+    { query: { state: "CA", north: "38", south: "37", east: "-121", west: "-123" } },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(queries[0].values, ["CA", 37, 38, -123, -121]);
+  assert.match(queries[0].sql, /AND ROUND\(latitude::numeric, 2\) BETWEEN \$2 AND \$3/);
+  assert.match(queries[0].sql, /AND ROUND\(longitude::numeric, 2\) BETWEEN \$4 AND \$5/);
+});
+
+test("GET properties with a bad map area returns 400 without querying", async () => {
+  const { controller, queries } = loadController();
+  const res = fakeResponse();
+
+  await controller.getApprovedProperties({ query: { north: "38", south: "37" } }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(queries.length, 0);
+});
+
+test("GET properties with a map area across the date line wraps around", async () => {
+  const { controller, queries } = loadController([{ id: "4" }]);
+  const res = fakeResponse();
+
+  await controller.getApprovedProperties(
+    { query: { north: "60", south: "10", east: "-60", west: "150" } },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(queries[0].values, [10, 60, 150, -60]);
+  assert.match(
+    queries[0].sql,
+    /AND \(ROUND\(longitude::numeric, 2\) >= \$3 OR ROUND\(longitude::numeric, 2\) <= \$4\)/
+  );
+});

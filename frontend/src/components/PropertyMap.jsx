@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 
 import {
   MAP_ID,
@@ -27,12 +28,20 @@ function formatMarkerPrice(price) {
 // - approximate: draw an area circle instead
 //   of a pin (for a single listing's page)
 // - onSelect: called when a pin is clicked
+// - onSearchArea: shows a "Search this area"
+//   button after the user moves the map, and
+//   is called with { north, south, east, west }
+// - area: the map area being searched; while
+//   set, the map stays where the user put it
+//   instead of fitting to the results
 // Renders nothing without a key or coordinates.
 // ==========================================
 export default function PropertyMap({
   properties,
   approximate = false,
   onSelect,
+  onSearchArea,
+  area = null,
   className = "property-map",
 }) {
   const containerRef = useRef(null);
@@ -40,7 +49,12 @@ export default function PropertyMap({
   const overlaysRef = useRef([]);
   const onSelectRef = useRef(onSelect);
 
+  // True while the code itself moves the map,
+  // so only the user's moves show the button.
+  const movingByCodeRef = useRef(false);
+
   const [error, setError] = useState("");
+  const [mapMoved, setMapMoved] = useState(false);
 
   // Keep the latest callback without
   // rebuilding markers on every render.
@@ -61,8 +75,15 @@ export default function PropertyMap({
     })
     .join("|");
 
+  // A searched area keeps the map on screen even
+  // when nothing is inside it, so the user can
+  // move it and search again.
   const shouldRender =
-    isGoogleMapsEnabled() && mappable.length > 0;
+    isGoogleMapsEnabled() && (mappable.length > 0 || Boolean(area));
+
+  const areaKey = area
+    ? `${area.north}:${area.south}:${area.east}:${area.west}`
+    : "";
 
   useEffect(() => {
     if (!shouldRender || error) {
@@ -90,13 +111,33 @@ export default function PropertyMap({
           return;
         }
 
+        let createdMap = false;
+
         if (!mapRef.current) {
+          movingByCodeRef.current = true;
+
           mapRef.current = new Map(containerRef.current, {
             mapId: MAP_ID,
-            center: getPropertyPosition(mappable[0]),
+            center: mappable.length
+              ? getPropertyPosition(mappable[0])
+              : { lat: (area.north + area.south) / 2, lng: (area.east + area.west) / 2 },
             zoom: SINGLE_PROPERTY_ZOOM,
             streetViewControl: false,
             mapTypeControl: false,
+          });
+
+          createdMap = true;
+
+          // Show "Search this area" once the user
+          // drags or zooms the map themselves.
+          mapRef.current.addListener("dragstart", () => {
+            setMapMoved(true);
+          });
+
+          mapRef.current.addListener("zoom_changed", () => {
+            if (!movingByCodeRef.current) {
+              setMapMoved(true);
+            }
           });
         }
 
@@ -147,7 +188,17 @@ export default function PropertyMap({
           return marker;
         });
 
-        if (mappable.length === 1) {
+        // Moves made here must not show the
+        // "Search this area" button.
+        movingByCodeRef.current = true;
+
+        if (area) {
+          // Keep the user's view. A map rebuilt
+          // while searching an area shows that area.
+          if (createdMap) {
+            map.fitBounds(area, 0);
+          }
+        } else if (mappable.length === 1) {
           map.setCenter(getPropertyPosition(mappable[0]));
           map.setZoom(SINGLE_PROPERTY_ZOOM);
         } else {
@@ -159,6 +210,13 @@ export default function PropertyMap({
 
           map.fitBounds(bounds, 48);
         }
+
+        // The map is idle once it has finished
+        // moving; from then on, moves are the user's.
+        const idle = map.addListener("idle", () => {
+          movingByCodeRef.current = false;
+          idle.remove();
+        });
 
         setError("");
 
@@ -179,7 +237,25 @@ export default function PropertyMap({
     // mappableKey captures the relevant
     // contents of mappable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shouldRender, error, mappableKey, approximate]);
+  }, [shouldRender, error, mappableKey, approximate, areaKey]);
+
+  function handleSearchArea() {
+    const bounds = mapRef.current?.getBounds();
+
+    if (!bounds) return;
+
+    const northEast = bounds.getNorthEast();
+    const southWest = bounds.getSouthWest();
+
+    setMapMoved(false);
+
+    onSearchArea({
+      north: northEast.lat(),
+      south: southWest.lat(),
+      east: northEast.lng(),
+      west: southWest.lng(),
+    });
+  }
 
   if (!shouldRender) {
     return null;
@@ -189,7 +265,7 @@ export default function PropertyMap({
     return <p className="map-error">{error}</p>;
   }
 
-  return (
+  const mapElement = (
     <div
       ref={containerRef}
       className={className}
@@ -200,5 +276,26 @@ export default function PropertyMap({
           : "Map of search results"
       }
     />
+  );
+
+  if (!onSearchArea) {
+    return mapElement;
+  }
+
+  return (
+    <div className="map-wrapper">
+      {mapElement}
+
+      {mapMoved && (
+        <button
+          type="button"
+          className="search-area-btn"
+          onClick={handleSearchArea}
+        >
+          <RefreshCw size={14} aria-hidden="true" />
+          Search this area
+        </button>
+      )}
+    </div>
   );
 }

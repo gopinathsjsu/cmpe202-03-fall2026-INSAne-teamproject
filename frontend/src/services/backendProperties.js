@@ -40,18 +40,31 @@ export async function getBackendPropertyById(id) {
 // ==========================================
 // GET ALL APPROVED PROPERTIES
 // Pass { latitude, longitude, radiusMiles }
-// to get only nearby properties, nearest first.
+// to get only nearby properties, nearest first,
+// or { bounds: { north, south, east, west } }
+// for the properties inside a map area.
 // ==========================================
 export async function getBackendProperties(nearby) {
   let response;
 
-  const url = nearby
-    ? `${API_URL}?${new URLSearchParams({
-        lat: String(nearby.latitude),
-        lng: String(nearby.longitude),
-        radius: String(nearby.radiusMiles),
-      })}`
-    : API_URL;
+  let url = API_URL;
+
+  if (nearby?.bounds) {
+    const { north, south, east, west } = nearby.bounds;
+
+    url = `${API_URL}?${new URLSearchParams({
+      north: String(north),
+      south: String(south),
+      east: String(east),
+      west: String(west),
+    })}`;
+  } else if (nearby) {
+    url = `${API_URL}?${new URLSearchParams({
+      lat: String(nearby.latitude),
+      lng: String(nearby.longitude),
+      radius: String(nearby.radiusMiles),
+    })}`;
+  }
 
   try {
     response = await fetch(url);
