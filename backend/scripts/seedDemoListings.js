@@ -98,14 +98,14 @@ async function seedDemoListings({
          host_id, title, description, address, city, state, zip_code,
          price_per_night, max_guests, bedrooms, amenities, status,
          contact_info, available_from, available_to,
-         check_in_time, check_out_time, image_url
+         check_in_time, check_out_time, image_url, country
        )
        VALUES (
          $1, $2, $3, $4, $5, $6, $7,
          $8, $9, $10, $11, 'approved',
-         $12, $13, $14, '15:00', '11:00', $15
+         $12, $13, $14, '15:00', '11:00', $15, $16
        )
-       RETURNING id, address, city, state, zip_code`,
+       RETURNING id, address, city, state, zip_code, country`,
       [
         hostId,
         listing.title,
@@ -122,6 +122,7 @@ async function seedDemoListings({
         availableFrom,
         availableTo,
         listing.imageUrl,
+        listing.country || "US",
       ]
     );
 
