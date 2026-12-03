@@ -258,6 +258,7 @@ const getMyBookings = async (req, res) => {
          p.title AS property_title,
          p.city,
          p.state,
+         p.country,
          p.image_url
        FROM bookings b
        JOIN properties p
@@ -364,6 +365,7 @@ const getHostBookings = async (req, res) => {
          p.title AS property_title,
          p.city,
          p.state,
+         p.country,
          u.name AS customer_name,
          u.email AS customer_email
        FROM bookings b

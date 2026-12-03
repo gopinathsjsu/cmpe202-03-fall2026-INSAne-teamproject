@@ -18,6 +18,7 @@ async function getWishlist(req, res) {
          p.title,
          p.city,
          p.state,
+         p.country,
          p.price_per_night,
          p.max_guests,
          p.bedrooms,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -16,9 +16,13 @@ import {
 } from "../services/support";
 
 // ==========================================
+// CONFIGURATION
+// ==========================================
+const REFRESH_INTERVAL = 5000;
+
+// ==========================================
 // HELPERS
 // ==========================================
-
 function formatTime(value) {
   if (!value) return "";
 
@@ -37,7 +41,6 @@ function formatTime(value) {
 // ==========================================
 // HOST-ADMIN SUPPORT INBOX
 // ==========================================
-
 export default function SupportInbox() {
   const user = getCurrentUser();
   const token = getAuthToken();
@@ -69,15 +72,26 @@ export default function SupportInbox() {
   const [messageError, setMessageError] = useState("");
   const [actionError, setActionError] = useState("");
 
+  // Prevent overlapping background requests.
+  const inboxRefreshingRef = useRef(false);
+  const chatRefreshingRef = useRef(false);
+
+  // Track the selected conversation to avoid
+  // applying responses from an older selection.
+  const selectedIdRef = useRef(null);
+
   // ==========================================
   // LOAD SUPPORT INBOX
   // ==========================================
-
   const loadInbox = useCallback(async () => {
     if (!token || (!isHost && !isAdmin)) {
       setLoadingInbox(false);
       return;
     }
+
+    if (inboxRefreshingRef.current) return;
+
+    inboxRefreshingRef.current = true;
 
     try {
       const data = await getSupportConversations(token);
@@ -89,22 +103,145 @@ export default function SupportInbox() {
         error.message || "Unable to load support inbox."
       );
     } finally {
+      inboxRefreshingRef.current = false;
       setLoadingInbox(false);
     }
   }, [token, isHost, isAdmin]);
 
+  // ==========================================
+  // AUTOMATICALLY REFRESH UNREAD MESSAGES
+  // ==========================================
   useEffect(() => {
+    // Load the inbox when the page opens.
     loadInbox();
+
+    // Refresh unread counts every 5 seconds.
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadInbox();
+      }
+    }, REFRESH_INTERVAL);
+
+    // Refresh when the browser tab becomes active.
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        loadInbox();
+      }
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      window.clearInterval(intervalId);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
   }, [loadInbox]);
+
+  // ==========================================
+  // AUTO-REFRESH OPEN CONVERSATION
+  // ==========================================
+  useEffect(() => {
+    if (!selectedId || !token) return;
+
+    let cancelled = false;
+
+    async function refreshSelectedConversation() {
+      if (
+        document.visibilityState !== "visible" ||
+        chatRefreshingRef.current
+      ) {
+        return;
+      }
+
+      chatRefreshingRef.current = true;
+
+      try {
+        const data = await getSupportMessages(
+          selectedId,
+          token
+        );
+
+        // Ignore responses from old conversations.
+        if (
+          cancelled ||
+          selectedIdRef.current !== String(selectedId)
+        ) {
+          return;
+        }
+
+        // Update messages without clearing the draft.
+        setMessages(data.messages);
+        setActiveConversation(data.conversation);
+
+        // Only mark the currently open chat as read.
+        await markSupportMessagesRead(
+          selectedId,
+          token
+        );
+
+        if (
+          !cancelled &&
+          selectedIdRef.current === String(selectedId)
+        ) {
+          await loadInbox();
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error(
+            "Automatic support refresh failed:",
+            error
+          );
+        }
+      } finally {
+        chatRefreshingRef.current = false;
+      }
+    }
+
+    const intervalId = window.setInterval(
+      refreshSelectedConversation,
+      REFRESH_INTERVAL
+    );
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshSelectedConversation();
+      }
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, [selectedId, token, loadInbox]);
 
   // ==========================================
   // LOAD SELECTED CONVERSATION
   // ==========================================
-
   async function openConversation(conversationId) {
     if (!token) return;
 
-    setSelectedId(String(conversationId));
+    const id = String(conversationId);
+
+    selectedIdRef.current = id;
+    setSelectedId(id);
+
     setActiveConversation(null);
     setMessages([]);
 
@@ -118,6 +255,8 @@ export default function SupportInbox() {
         token
       );
 
+      if (selectedIdRef.current !== id) return;
+
       setActiveConversation(data.conversation);
       setMessages(data.messages);
 
@@ -128,18 +267,21 @@ export default function SupportInbox() {
 
       await loadInbox();
     } catch (error) {
-      setMessageError(
-        error.message || "Unable to load messages."
-      );
+      if (selectedIdRef.current === id) {
+        setMessageError(
+          error.message || "Unable to load messages."
+        );
+      }
     } finally {
-      setLoadingMessages(false);
+      if (selectedIdRef.current === id) {
+        setLoadingMessages(false);
+      }
     }
   }
 
   // ==========================================
   // HOST: START SUPPORT CONVERSATION
   // ==========================================
-
   async function handleStartConversation(event) {
     event.preventDefault();
 
@@ -183,7 +325,6 @@ export default function SupportInbox() {
   // ==========================================
   // HOST / ADMIN: SEND MESSAGE
   // ==========================================
-
   async function handleSend(event) {
     event.preventDefault();
 
@@ -209,6 +350,8 @@ export default function SupportInbox() {
       );
 
       setDraft("");
+
+      // Refresh the message history immediately.
       await openConversation(selectedId);
     } catch (error) {
       setActionError(
@@ -222,7 +365,6 @@ export default function SupportInbox() {
   // ==========================================
   // ADMIN: CLOSE / REOPEN CONVERSATION
   // ==========================================
-
   async function handleStatusChange() {
     if (
       !isAdmin ||
@@ -261,7 +403,6 @@ export default function SupportInbox() {
   // ==========================================
   // ROLE-BASED ACCESS CHECK
   // ==========================================
-
   if (!user || !token || (!isHost && !isAdmin)) {
     return (
       <main style={{ padding: "32px 20px" }}>
@@ -272,7 +413,9 @@ export default function SupportInbox() {
           this page.
         </p>
 
-        <Link to="/login">Go to Login</Link>
+        <Link to="/login">
+          Go to Login
+        </Link>
       </main>
     );
   }
@@ -280,7 +423,6 @@ export default function SupportInbox() {
   // ==========================================
   // RENDER SUPPORT INBOX
   // ==========================================
-  
   return (
     <main
       className="support-inbox-page"
@@ -295,7 +437,9 @@ export default function SupportInbox() {
       </Link>
 
       <h1 style={{ marginTop: "20px" }}>
-        {isAdmin ? "Admin Support Inbox" : "Contact Admin"}
+        {isAdmin
+          ? "Admin Support Inbox"
+          : "Contact Admin"}
       </h1>
 
       <p>
@@ -307,59 +451,65 @@ export default function SupportInbox() {
       {/* ==================================
           HOST: CREATE CONVERSATION
       ================================== */}
-      {isHost && !loadingInbox && conversations.length === 0 && (
-        <form
-          onSubmit={handleStartConversation}
-          style={{
-            marginTop: "24px",
-            marginBottom: "24px",
-            padding: "20px",
-            border: "1px solid #ddd",
-            borderRadius: "12px",
-            display: "grid",
-            gap: "12px",
-          }}
-        >
-          <h2>Start a Support Conversation</h2>
-
-          <label htmlFor="supportSubject">
-            What do you need help with?
-          </label>
-
-          <input
-            id="supportSubject"
-            type="text"
-            value={subject}
-            onChange={(event) =>
-              setSubject(event.target.value)
-            }
-            placeholder="Example: Property listing approval"
-            maxLength={255}
-            required
+      {isHost &&
+        !loadingInbox &&
+        !inboxError &&
+        conversations.length === 0 && (
+          <form
+            onSubmit={handleStartConversation}
             style={{
-              padding: "12px",
-              border: "1px solid #ccc",
-              borderRadius: "8px",
+              marginTop: "24px",
+              marginBottom: "24px",
+              padding: "20px",
+              border: "1px solid #ddd",
+              borderRadius: "12px",
+              display: "grid",
+              gap: "12px",
             }}
-          />
-
-          <button
-            type="submit"
-            className="primary-btn"
-            disabled={creating || !subject.trim()}
           >
-            {creating
-              ? "Opening conversation..."
-              : "Contact Admin"}
-          </button>
+            <h2>Start a Support Conversation</h2>
 
-          {actionError && (
-            <p role="alert" className="error-message">
-              {actionError}
-            </p>
-          )}
-        </form>
-      )}
+            <label htmlFor="supportSubject">
+              What do you need help with?
+            </label>
+
+            <input
+              id="supportSubject"
+              type="text"
+              value={subject}
+              onChange={(event) =>
+                setSubject(event.target.value)
+              }
+              placeholder="Example: Property listing approval"
+              maxLength={255}
+              required
+              style={{
+                padding: "12px",
+                border: "1px solid #ccc",
+                borderRadius: "8px",
+              }}
+            />
+
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={creating || !subject.trim()}
+            >
+              {creating
+                ? "Opening conversation..."
+                : "Contact Admin"}
+            </button>
+
+            {actionError && (
+              <p
+                role="alert"
+                className="error-message"
+              >
+                {actionError}
+              </p>
+            )}
+          </form>
+        )}
 
       {/* ==================================
           MAIN SUPPORT LAYOUT
@@ -387,7 +537,9 @@ export default function SupportInbox() {
           }}
         >
           <h2>
-            {isAdmin ? "Host Requests" : "My Support"}
+            {isAdmin
+              ? "Host Requests"
+              : "My Support"}
           </h2>
 
           <button
@@ -403,7 +555,10 @@ export default function SupportInbox() {
           )}
 
           {inboxError && (
-            <p role="alert" className="error-message">
+            <p
+              role="alert"
+              className="error-message"
+            >
               {inboxError}
             </p>
           )}
@@ -452,7 +607,9 @@ export default function SupportInbox() {
                     cursor: "pointer",
                   }}
                 >
-                  <strong>{conversation.subject}</strong>
+                  <strong>
+                    {conversation.subject}
+                  </strong>
 
                   {isAdmin && (
                     <p style={{ margin: "6px 0" }}>
@@ -529,14 +686,16 @@ export default function SupportInbox() {
                 <h2>
                   {conversations.find(
                     (item) =>
-                      String(item.id) === String(selectedId)
+                      String(item.id) ===
+                      String(selectedId)
                   )?.subject || "Support Conversation"}
                 </h2>
 
                 <p>
                   Status:{" "}
                   <strong>
-                    {activeConversation?.status || "Loading"}
+                    {activeConversation?.status ||
+                      "Loading"}
                   </strong>
                 </p>
 
@@ -616,7 +775,8 @@ export default function SupportInbox() {
                           {mine
                             ? "You"
                             : message.sender_name ||
-                              (message.sender_role === "admin"
+                              (message.sender_role ===
+                              "admin"
                                 ? "Admin"
                                 : "Host")}
                         </strong>
@@ -631,7 +791,9 @@ export default function SupportInbox() {
                         </p>
 
                         <small>
-                          {formatTime(message.created_at)}
+                          {formatTime(
+                            message.created_at
+                          )}
                         </small>
                       </article>
                     );
@@ -657,7 +819,8 @@ export default function SupportInbox() {
                   </p>
                 )}
 
-                {activeConversation?.status === "closed" ? (
+                {activeConversation?.status ===
+                "closed" ? (
                   <p>
                     This conversation is closed.
                     An admin must reopen it before
@@ -697,7 +860,8 @@ export default function SupportInbox() {
                     <div
                       style={{
                         display: "flex",
-                        justifyContent: "space-between",
+                        justifyContent:
+                          "space-between",
                         alignItems: "center",
                         gap: "12px",
                       }}

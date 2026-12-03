@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search, X } from "lucide-react";
 
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
+import { countryName } from "../utils/countries";
+import { filterByName } from "../utils/filterByName";
 import { SORT_OPTIONS, sortProperties } from "../utils/sortProperties";
 import { getBackendProperties } from "../services/backendProperties";
 
@@ -56,6 +59,7 @@ export default function Home() {
 
   const [appliedFilters, setAppliedFilters] = useState(null);
   const [sortBy, setSortBy] = useState("default");
+  const [nameQuery, setNameQuery] = useState("");
   const [error, setError] = useState("");
 
   // ==========================================
@@ -75,6 +79,16 @@ export default function Home() {
   const [nearbyError, setNearbyError] = useState("");
 
   const searchPlace = appliedFilters?.place || null;
+
+  // ==========================================
+  // "SEARCH THIS AREA" STATES
+  // Set from the map's visible area; replaces the
+  // address search until cleared.
+  // ==========================================
+  const [areaBounds, setAreaBounds] = useState(null);
+  const [areaProperties, setAreaProperties] = useState([]);
+  const [areaLoading, setAreaLoading] = useState(false);
+  const [areaError, setAreaError] = useState("");
 
   // ==========================================
   // LOAD APPROVED PROPERTIES FROM POSTGRESQL
@@ -163,6 +177,83 @@ export default function Home() {
   }, [searchLatitude, searchLongitude, radiusMiles]);
 
   // ==========================================
+  // LOAD PROPERTIES IN THE SEARCHED MAP AREA
+  // The previous results stay on screen while
+  // the new ones load, so the map never jumps.
+  // ==========================================
+  useEffect(() => {
+    if (!areaBounds) {
+      return;
+    }
+
+    let active = true;
+
+    async function loadAreaProperties() {
+      setAreaLoading(true);
+      setAreaError("");
+
+      try {
+        const data = await getBackendProperties({
+          bounds: areaBounds,
+        });
+
+        if (active) {
+          setAreaProperties(data);
+        }
+      } catch (err) {
+        if (active) {
+          setAreaError(
+            err.message || "Failed to search this area."
+          );
+        }
+      } finally {
+        if (active) {
+          setAreaLoading(false);
+        }
+      }
+    }
+
+    loadAreaProperties();
+
+    return () => {
+      active = false;
+    };
+  }, [areaBounds]);
+
+  function handleSearchArea(bounds) {
+    // Keep showing the current results until
+    // the first area search answers.
+    if (!areaBounds) {
+      setAreaProperties(sourceProperties);
+    }
+
+    setAreaBounds(bounds);
+
+    // Searching an area means the user wants this
+    // part of the map, so drop the name search.
+    setNameQuery("");
+
+    // The map area replaces any typed or chosen
+    // location; dates and guests still apply.
+    setLocation("");
+    setSelectedPlace(null);
+
+    if (appliedFilters) {
+      setAppliedFilters({
+        ...appliedFilters,
+        location: "",
+        place: null,
+      });
+    }
+  }
+
+  function clearAreaSearch() {
+    setAreaBounds(null);
+    setAreaProperties([]);
+    setAreaError("");
+  }
+
+  // ==========================================
   // HANDLE LOCATION INPUT
   // ==========================================
   function handleLocationChange(event) {
@@ -232,6 +323,11 @@ export default function Home() {
       return;
     }
 
+    // A new search replaces the map area search
+    // and the name search.
+    clearAreaSearch();
+    setNameQuery("");
+
     setAppliedFilters({
       // A chosen Google address searches by
       // distance instead of matching text.
@@ -258,18 +354,41 @@ export default function Home() {
     setSelectedPlace(null);
     setNearbyProperties([]);
     setNearbyError("");
+    clearAreaSearch();
   }
 
   // ==========================================
   // FILTER PROPERTIES
   // ==========================================
-  const sourceProperties = searchPlace
+  const sourceProperties = areaBounds
+    ? areaProperties
+    : searchPlace
     ? nearbyProperties
     : properties;
 
-  const isLoading = loading || (searchPlace && nearbyLoading);
+  // A typed name searches every stay, not just
+  // the map area or the searched location, since
+  // the stay may be somewhere else on the map.
+  const nameSearching = nameQuery.trim() !== "";
+  const usesNearby = !nameSearching && !areaBounds && searchPlace;
+
+  // An area search keeps the old results on
+  // screen while loading, so it is not counted.
+  const isLoading = loading || (usesNearby && nearbyLoading);
+
   const currentError =
-    loadError || (searchPlace ? nearbyError : "");
+    loadError ||
+    (nameSearching
+      ? ""
+      : areaBounds
+      ? areaError
+      : searchPlace
+      ? nearbyError
+      : "");
+
+  const hasEnoughRoom = (property) =>
+    !appliedFilters ||
+    Number(property.max_guests) >= appliedFilters.guests;
 
   const filteredProperties = sourceProperties.filter((property) => {
     if (!appliedFilters) {
@@ -281,6 +400,9 @@ export default function Home() {
       property.city,
       property.state,
       property.zip_code,
+      property.country && property.country !== "US"
+        ? countryName(property.country)
+        : "",
     ]
       .filter(Boolean)
       .join(" ")
@@ -290,17 +412,32 @@ export default function Home() {
       !appliedFilters.location ||
       locationText.includes(appliedFilters.location);
 
-    const matchesGuests =
-      Number(property.max_guests) >= appliedFilters.guests;
-
     // Dates are validated here.
     // Overlapping reservations are prevented
     // by PostgreSQL when a customer books.
-    return matchesLocation && matchesGuests;
+    return matchesLocation && hasEnoughRoom(property);
   });
 
+  // The guest count still applies to a name
+  // search; the map area and location do not.
+  const namedProperties = nameSearching
+    ? filterByName(properties.filter(hasEnoughRoom), nameQuery)
+    : filteredProperties;
+
+  // Hide the map area while searching by name, so
+  // the map zooms to the matches instead.
+  const mapArea = nameSearching ? null : areaBounds;
+
+  const noNameMatches =
+    nameSearching && namedProperties.length === 0;
+
+  // The searches the name search is ignoring.
+  const nameOverridesSearch =
+    nameSearching &&
+    Boolean(areaBounds || searchPlace || appliedFilters?.location);
+
   const sortedProperties = sortProperties(
-    filteredProperties,
+    namedProperties,
     sortBy
   );
 
@@ -442,12 +579,43 @@ export default function Home() {
         <div className="listings-heading">
           <div>
             <h2>
-              {appliedFilters
+              {nameOverridesSearch
+                ? "Stays matching your search"
+                : areaBounds
+                ? "Stays in this map area"
+                : appliedFilters
                 ? "Search Results"
                 : "Explore Amazing Stays"}
             </h2>
 
-            {searchPlace ? (
+            {nameOverridesSearch ? (
+              <p className="area-search-summary">
+                Searching every stay by name, not just{" "}
+                {areaBounds ? "this map area" : "your location"}.{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => setNameQuery("")}
+                >
+                  {areaBounds ? "Back to map area" : "Back to results"}
+                </button>
+              </p>
+            ) : areaBounds ? (
+              <p className="area-search-summary">
+                <span role="status">
+                  {areaLoading
+                    ? "Searching this area..."
+                    : "Showing stays inside the map."}
+                </span>{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={clearAreaSearch}
+                >
+                  Clear map area
+                </button>
+              </p>
+            ) : searchPlace ? (
               <p className="nearby-search-summary">
                 <label htmlFor="radius">Within</label>{" "}
                 <select
@@ -474,6 +642,49 @@ export default function Home() {
 
           {!isLoading && !currentError && (
             <div className="listing-tools">
+              {/* SEARCH BY NAME */}
+              <div className="name-search">
+                <label
+                  htmlFor="name-search"
+                  className="visually-hidden"
+                >
+                  Search by property name
+                </label>
+
+                <Search
+                  className="name-search-icon"
+                  size={15}
+                  aria-hidden="true"
+                />
+
+                <input
+                  id="name-search"
+                  type="search"
+                  placeholder="Search by name"
+                  autoComplete="off"
+                  value={nameQuery}
+                  onChange={(event) =>
+                    setNameQuery(event.target.value)
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setNameQuery("");
+                    }
+                  }}
+                />
+
+                {nameQuery && (
+                  <button
+                    type="button"
+                    className="name-search-clear"
+                    aria-label="Clear name search"
+                    onClick={() => setNameQuery("")}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
               <label htmlFor="sort-by" className="sort-label">
                 Sort by
               </label>
@@ -490,9 +701,12 @@ export default function Home() {
                 ))}
               </select>
 
-              <span className="listing-count">
-                {filteredProperties.length}{" "}
-                {filteredProperties.length === 1
+              <span
+                className="listing-count"
+                role="status"
+              >
+                {namedProperties.length}{" "}
+                {namedProperties.length === 1
                   ? "property"
                   : "properties"}
               </span>
@@ -517,7 +731,50 @@ export default function Home() {
               on port 5001.
             </p>
           </div>
-        ) : filteredProperties.length === 0 ? (
+        ) : noNameMatches ? (
+
+          /* NO NAME MATCHES */
+          <div className="empty-results">
+            <h3>No stays match "{nameQuery.trim()}"</h3>
+
+            <p>Check the spelling or try part of the name.</p>
+
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => setNameQuery("")}
+            >
+              Clear name search
+            </button>
+          </div>
+        ) : mapArea && filteredProperties.length === 0 ? (
+
+          /* EMPTY MAP AREA: keep the map so the
+             user can move it and search again */
+          <>
+            <PropertyMap
+              properties={[]}
+              area={areaBounds}
+              onSearchArea={handleSearchArea}
+            />
+
+            <div className="empty-results">
+              <h3>No stays in this area</h3>
+              <p>
+                Zoom out or move the map, then search
+                this area again.
+              </p>
+
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={clearAreaSearch}
+              >
+                Clear map area
+              </button>
+            </div>
+          </>
+        ) : namedProperties.length === 0 ? (
 
           /* EMPTY STATE */
           <div className="empty-results">
@@ -547,6 +804,8 @@ export default function Home() {
             {/* RESULTS MAP */}
             <PropertyMap
               properties={sortedProperties}
+              area={mapArea}
+              onSearchArea={handleSearchArea}
               onSelect={(property) =>
                 navigate(`/properties/${property.id}`)
               }

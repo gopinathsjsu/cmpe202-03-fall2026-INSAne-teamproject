@@ -210,3 +210,25 @@ test("seed waits between listings when a delay is set", async () => {
   await run(pool, { listings: DEMO_LISTINGS.slice(0, 2), delayMs: 20 });
   assert.ok(Date.now() - start >= 35);
 });
+
+test("demo data: includes stays outside the US", () => {
+  const countries = new Set(DEMO_LISTINGS.map((l) => l.country || "US"));
+  assert.ok(countries.size >= 10);
+  assert.ok(countries.has("JP"));
+});
+
+test("validateListing uses the US rules only for US listings", () => {
+  const kyoto = DEMO_LISTINGS.find((l) => l.country === "JP");
+  assert.deepEqual(validateListing({ ...kyoto, state: undefined, zipCode: undefined }), []);
+  assert.ok(validateListing({ ...kyoto, zipCode: "60@5" }).some((p) => p.includes("postal code")));
+  assert.ok(validateListing({ ...kyoto, country: "Japan" }).some((p) => p.includes("country")));
+});
+
+test("seed saves each listing's country", async () => {
+  const pool = fakePool();
+  await run(pool);
+
+  const inserts = pool.state.queries.filter((q) => q.sql.includes("INSERT INTO properties"));
+  assert.equal(inserts[0].params[15], "US");
+  assert.ok(inserts.some((q) => q.params[15] === "JP"));
+});

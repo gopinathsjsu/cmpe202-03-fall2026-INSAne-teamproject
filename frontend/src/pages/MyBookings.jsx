@@ -9,6 +9,7 @@ import {
 } from "../services/bookings";
 
 import { getMyReviews } from "../services/reviews";
+import { formatLocation } from "../utils/address";
 
 // ==========================================
 // DATE AND FORMATTING HELPERS
@@ -75,6 +76,7 @@ function normalizeBooking(booking) {
     propertyTitle: booking.property_title,
     city: booking.city,
     state: booking.state,
+    country: booking.country,
     image: booking.image_url,
 
     checkIn,
@@ -451,7 +453,7 @@ export default function MyBookings({ user }) {
 
                   {/* PROPERTY LOCATION */}
                   <p>
-                    {booking.city}, {booking.state}
+                    {formatLocation(booking)}
                   </p>
 
                   {/* BOOKING DATES */}

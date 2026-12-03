@@ -40,18 +40,31 @@ export async function getBackendPropertyById(id) {
 // ==========================================
 // GET ALL APPROVED PROPERTIES
 // Pass { latitude, longitude, radiusMiles }
-// to get only nearby properties, nearest first.
+// to get only nearby properties, nearest first,
+// or { bounds: { north, south, east, west } }
+// for the properties inside a map area.
 // ==========================================
 export async function getBackendProperties(nearby) {
   let response;
 
-  const url = nearby
-    ? `${API_URL}?${new URLSearchParams({
-        lat: String(nearby.latitude),
-        lng: String(nearby.longitude),
-        radius: String(nearby.radiusMiles),
-      })}`
-    : API_URL;
+  let url = API_URL;
+
+  if (nearby?.bounds) {
+    const { north, south, east, west } = nearby.bounds;
+
+    url = `${API_URL}?${new URLSearchParams({
+      north: String(north),
+      south: String(south),
+      east: String(east),
+      west: String(west),
+    })}`;
+  } else if (nearby) {
+    url = `${API_URL}?${new URLSearchParams({
+      lat: String(nearby.latitude),
+      lng: String(nearby.longitude),
+      radius: String(nearby.radiusMiles),
+    })}`;
+  }
 
   try {
     response = await fetch(url);
@@ -100,5 +113,41 @@ export async function getPropertyNearbyPlaces(id) {
   return {
     status: data.status || "ok",
     places: Array.isArray(data.places) ? data.places : [],
+  };
+}
+
+// ==========================================
+// GET WEATHER FOR A STAY
+// Pass { start, end } as YYYY-MM-DD, or
+// nothing for the next 7 days.
+// ==========================================
+export async function getPropertyWeather(id, stay) {
+  let response;
+
+  const query =
+    stay?.start && stay?.end
+      ? `?${new URLSearchParams({ start: stay.start, end: stay.end })}`
+      : "";
+
+  try {
+    response = await fetch(
+      `${API_URL}/${encodeURIComponent(id)}/weather${query}`
+    );
+  } catch {
+    throw new Error("Failed to connect to the backend.");
+  }
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to retrieve weather."
+    );
+  }
+
+  return {
+    status: data.status || "ok",
+    kind: data.kind || null,
+    days: Array.isArray(data.days) ? data.days : [],
   };
 }

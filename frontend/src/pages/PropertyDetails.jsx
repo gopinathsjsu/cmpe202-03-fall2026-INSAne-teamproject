@@ -27,8 +27,10 @@ import {
 
 import PropertyMap from "../components/PropertyMap";
 import NearbyPlaces from "../components/NearbyPlaces";
+import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
 import BookedTodayBadge from "../components/BookedTodayBadge";
+import { formatLocation } from "../utils/address";
 
 // ==========================================
 // HELPER: GET TODAY'S DATE
@@ -307,6 +309,8 @@ export default function PropertyDetails() {
     nights >= 1 &&
     nights <= 14;
 
+  const stayDatesValid = validNights && checkIn >= today;
+
   const total = validNights
     ? nights * price
     : 0;
@@ -546,10 +550,7 @@ export default function PropertyDetails() {
 
       {/* PROPERTY LOCATION */}
       <p className="property-location">
-        {property.city}, {property.state}
-        {property.zip_code
-          ? ` ${property.zip_code}`
-          : ""}
+        {formatLocation(property, { withZip: true })}
       </p>
 
       {/* BOOKINGS MADE TODAY */}
@@ -627,7 +628,7 @@ export default function PropertyDetails() {
 
           <p>
             {property.description ||
-              `Enjoy your stay at ${property.title}, located in ${property.city}, ${property.state}.`}
+              `Enjoy your stay at ${property.title}, located in ${formatLocation(property)}.`}
           </p>
 
           {/* PROPERTY CAPACITY */}
@@ -681,6 +682,19 @@ export default function PropertyDetails() {
                 </p>
               </>
             )}
+
+          {/* ==================================
+              WEATHER FOR THE STAY (Open-Meteo)
+              Uses the booking card's dates once
+              they are valid.
+          ================================== */}
+          {getPropertyPosition(property) && (
+            <WeatherForStay
+              propertyId={property.id}
+              start={stayDatesValid ? checkIn : null}
+              end={stayDatesValid ? checkOut : null}
+            />
+          )}
 
           {/* ==================================
               NEARBY PLACES (found automatically)

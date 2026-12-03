@@ -5,6 +5,10 @@ const {
 const {
   getNearbyPlaces,
 } = require("../services/propertyNearbyPlacesService");
+const {
+  getStayWeather,
+  resolveStayDates,
+} = require("../services/weatherService");
 
 // ==========================================
 // VALIDATION HELPERS
@@ -55,6 +59,7 @@ function validatePropertyBody(
     city,
     state,
     zipCode,
+    country,
     price,
     guests,
     bedrooms,
@@ -68,16 +73,47 @@ function validatePropertyBody(
     checkOutTime,
   } = body || {};
 
+  // Missing country: US rules. An edit without
+  // a country keeps the listing's current one.
+  if (
+    country !== undefined &&
+    country !== null &&
+    (typeof country !== "string" ||
+      !/^[A-Za-z]{2}$/.test(country.trim()))
+  ) {
+    return {
+      error: "Country must be a 2-letter country code",
+    };
+  }
+
+  const countryCode = country ? country.trim().toUpperCase() : null;
+  const isUnitedStates = !countryCode || countryCode === "US";
+
   if (
     typeof title !== "string" ||
     !title.trim() ||
     typeof city !== "string" ||
-    !city.trim() ||
-    typeof state !== "string" ||
-    !state.trim()
+    !city.trim()
   ) {
     return {
-      error: "Title, city, and state are required",
+      error: "Title and city are required",
+    };
+  }
+
+  if (
+    state !== undefined &&
+    state !== null &&
+    typeof state !== "string"
+  ) {
+    return {
+      error: "State must be text",
+    };
+  }
+
+  // Many countries have no states or provinces.
+  if (isUnitedStates && !state?.trim()) {
+    return {
+      error: "State is required for US listings",
     };
   }
 
@@ -160,10 +196,21 @@ function validatePropertyBody(
 
   if (
     zipCode &&
+    isUnitedStates &&
     !/^\d{5}$/.test(zipCode.trim())
   ) {
     return {
       error: "ZIP code must contain 5 digits",
+    };
+  }
+
+  if (
+    zipCode &&
+    !isUnitedStates &&
+    !/^[A-Za-z0-9][A-Za-z0-9 -]{0,8}[A-Za-z0-9]$/.test(zipCode.trim())
+  ) {
+    return {
+      error: "Postal code must be 2 to 10 letters, digits, spaces, or dashes",
     };
   }
 
@@ -214,8 +261,9 @@ function validatePropertyBody(
       title: title.trim(),
       description: description?.trim() || null,
       city: city.trim(),
-      state: state.trim(),
+      state: state?.trim() || null,
       zipCode: zipCode?.trim() || null,
+      country: countryCode,
       price: numericPrice,
       guests: numericGuests,
       bedrooms: numericBedrooms,
@@ -264,13 +312,15 @@ async function insertProperty(hostId, p, status) {
         available_from,
         available_to,
         check_in_time,
-        check_out_time
+        check_out_time,
+        country
       )
       VALUES (
         $1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11,
-        $18,
-        $12, $13, $14, $15, $16, $17
+        $19,
+        $12, $13, $14, $15, $16, $17,
+        $18
       )
       RETURNING *`,
       [
@@ -291,6 +341,7 @@ async function insertProperty(hostId, p, status) {
         p.schedule.availableTo,
         p.schedule.checkInTime,
         p.schedule.checkOutTime,
+        p.country || "US",
         status,
       ]
     );
@@ -351,12 +402,14 @@ async function updatePropertyRecord(
        available_to = COALESCE($14, available_to),
        check_in_time = COALESCE($15, check_in_time),
        check_out_time = COALESCE($16, check_out_time),
+       country = COALESCE($20::text, country),
        -- Clear stale coordinates when the location changes.
        latitude = CASE
          WHEN address IS DISTINCT FROM COALESCE($11, address)
            OR city IS DISTINCT FROM $3::text
            OR state IS DISTINCT FROM $4::text
            OR zip_code IS DISTINCT FROM $5::text
+           OR country IS DISTINCT FROM COALESCE($20::text, country)
          THEN NULL
          ELSE latitude
        END,
@@ -365,6 +418,7 @@ async function updatePropertyRecord(
            OR city IS DISTINCT FROM $3::text
            OR state IS DISTINCT FROM $4::text
            OR zip_code IS DISTINCT FROM $5::text
+           OR country IS DISTINCT FROM COALESCE($20::text, country)
          THEN NULL
          ELSE longitude
        END,
@@ -392,6 +446,7 @@ async function updatePropertyRecord(
       id,
       hostId,
       status,
+      p.country,
     ]
   );
 
@@ -544,6 +599,7 @@ const publicColumns = `
   city,
   state,
   zip_code,
+  country,
   price_per_night,
   max_guests,
   bedrooms,
@@ -619,10 +675,59 @@ function validateNearbyQuery(query) {
 }
 
 // ==========================================
+// MAP AREA QUERY
+// ?north=&south=&east=&west= from the map's
+// visible area ("Search this area"). All four
+// or none. A zoomed-out map can cross the date
+// line, and then west is greater than east.
+// ==========================================
+const AREA_KEYS = ["north", "south", "east", "west"];
+
+function validateAreaQuery(query) {
+  const given = AREA_KEYS.filter(
+    (key) => query?.[key] !== undefined
+  );
+
+  if (given.length === 0) {
+    return { values: null };
+  }
+
+  if (
+    given.length !== AREA_KEYS.length ||
+    !AREA_KEYS.every((key) => isNumericParam(query[key]))
+  ) {
+    return {
+      error: "north, south, east, and west must all be valid numbers",
+    };
+  }
+
+  const [north, south, east, west] = AREA_KEYS.map((key) =>
+    Number(query[key])
+  );
+
+  if (
+    south < -90 ||
+    north > 90 ||
+    west < -180 ||
+    west > 180 ||
+    east < -180 ||
+    east > 180 ||
+    south >= north ||
+    west === east
+  ) {
+    return {
+      error: "The map area must have south below north and a valid west and east",
+    };
+  }
+
+  return { values: { north, south, east, west } };
+}
+
+// ==========================================
 // LISTING FILTERS
-// ?city=Austin&state=TX&zip=78704
-// City and state ignore letter case; ZIP must match.
-// Blank values are ignored.
+// ?city=Austin&state=TX&zip=78704&country=US
+// City, state, and country ignore letter case;
+// ZIP must match. Blank values are ignored.
 // ==========================================
 function buildListingFilters(query) {
   const conditions = [];
@@ -634,6 +739,12 @@ function buildListingFilters(query) {
   const city = text(query?.city);
   const state = text(query?.state);
   const zip = text(query?.zip);
+  const country = text(query?.country);
+
+  if (country) {
+    values.push(country);
+    conditions.push(`country = UPPER($${values.length})`);
+  }
 
   if (city) {
     values.push(city);
@@ -679,7 +790,32 @@ const getApprovedProperties = async (req, res) => {
       });
     }
 
+    const area = validateAreaQuery(req.query);
+
+    if (area.error) {
+      return res.status(400).json({
+        message: area.error,
+      });
+    }
+
     const filters = buildListingFilters(req.query);
+
+    // Match on the rounded public coordinates, the
+    // same ones the map pins are drawn from.
+    if (area.values) {
+      const { north, south, east, west } = area.values;
+      const first = filters.values.length + 1;
+
+      filters.values.push(south, north, west, east);
+      filters.conditions.push(
+        `ROUND(latitude::numeric, 2) BETWEEN $${first} AND $${first + 1}`,
+        // Across the date line the area wraps: keep
+        // everything east of west OR west of east.
+        west < east
+          ? `ROUND(longitude::numeric, 2) BETWEEN $${first + 2} AND $${first + 3}`
+          : `(ROUND(longitude::numeric, 2) >= $${first + 2} OR ROUND(longitude::numeric, 2) <= $${first + 3})`
+      );
+    }
 
     const result = await pool.query(
       `SELECT ${publicColumns}
@@ -971,8 +1107,86 @@ const getPropertyNearbyPlaces = async (req, res) => {
   }
 };
 
+// ==========================================
+// GET /api/properties/:id/weather
+// Daily weather for a stay at one approved
+// property. Optional ?start=&end= (YYYY-MM-DD);
+// without them, the next 7 days.
+// ==========================================
+const getPropertyWeather = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isPositiveId(id)) {
+      return res.status(400).json({
+        message: "Invalid property ID",
+      });
+    }
+
+    const dates = resolveStayDates({
+      start: req.query.start,
+      end: req.query.end,
+    });
+
+    if (dates.error) {
+      return res.status(400).json({
+        message: dates.error,
+      });
+    }
+
+    // Exact coordinates stay on the server; only
+    // the weather is sent back.
+    const result = await pool.query(
+      `SELECT latitude, longitude
+       FROM properties
+       WHERE id = $1
+         AND status = 'approved'`,
+      [id]
+    );
+
+    const property = result.rows[0];
+
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
+
+    if (property.latitude === null || property.longitude === null) {
+      return res.status(200).json({
+        status: "no_location",
+        kind: null,
+        start: dates.start,
+        end: dates.end,
+        days: [],
+      });
+    }
+
+    const weather = await getStayWeather({
+      latitude: property.latitude,
+      longitude: property.longitude,
+      start: dates.start,
+      end: dates.end,
+    });
+
+    return res.status(200).json({
+      ...weather,
+      start: dates.start,
+      end: dates.end,
+    });
+
+  } catch (error) {
+    console.error("Get property weather error:", error);
+
+    return res.status(500).json({
+      message: "Failed to retrieve weather",
+    });
+  }
+};
+
 module.exports = {
   buildListingFilters,
+  validateAreaQuery,
   validatePropertyBody,
   isPositiveId,
   insertProperty,
@@ -984,6 +1198,7 @@ module.exports = {
   getApprovedProperties,
   getPropertyById,
   getPropertyNearbyPlaces,
+  getPropertyWeather,
   updateProperty,
   deleteProperty,
 };

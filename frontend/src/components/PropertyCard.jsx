@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import WishlistButton from "./WishlistButton";
 import BookedTodayBadge from "./BookedTodayBadge";
 import { getCostRating } from "../utils/costRating";
+import { formatLocation } from "../utils/address";
 
 // ==========================================
 // HELPER: FORMAT PRICE
@@ -96,9 +97,9 @@ export default function PropertyCard({ property }) {
           </h3>
         </div>
 
-        {/* CITY AND STATE - SECONDARY TEXT */}
+        {/* LOCATION - SECONDARY TEXT */}
         <p className="property-name">
-          {property.city}, {property.state}
+          {formatLocation(property)}
         </p>
 
         {/* COST RATING ($ / $$ / $$$) */}

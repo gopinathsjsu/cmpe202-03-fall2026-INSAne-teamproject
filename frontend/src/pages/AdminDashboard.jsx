@@ -13,6 +13,8 @@ import {
   updateAdminProperty,
 } from "../services/adminProperties";
 import { STATUS_LABELS } from "../utils/adminListingForm";
+import { formatLocation } from "../utils/address";
+import { countryName } from "../utils/countries";
 
 const PERIODS = [30, 60, 90];
 
@@ -257,7 +259,7 @@ function OverviewTab() {
               {data.topProperties.map((p) => (
                 <li key={p.id}>
                   <span>
-                    <strong>{p.title}</strong> · {p.city}, {p.state} {p.zip_code}
+                    <strong>{p.title}</strong> · {formatLocation(p, { withZip: true })}
                   </span>
                   <span>
                     {plural(p.bookings, "booking")} · {formatPrice(p.revenue)}
@@ -299,7 +301,7 @@ function PropertiesTab({ properties, hosts, reload, onMessage }) {
       if (statusFilter && p.status !== statusFilter) return false;
       if (!q) return true;
 
-      return [p.title, p.city, p.state, p.zip_code, p.host_name, p.host_email]
+      return [p.title, p.city, p.state, p.zip_code, countryName(p.country), p.host_name, p.host_email]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(q));
     });
@@ -408,8 +410,7 @@ function PropertiesTab({ properties, hosts, reload, onMessage }) {
                   </div>
                 </td>
                 <td>
-                  {p.city}, {p.state}
-                  {p.zip_code ? ` ${p.zip_code}` : ""}
+                  {formatLocation(p, { withZip: true })}
                 </td>
                 <td>{p.host_name}</td>
                 <td className="num">{formatPrice(p.price_per_night)}</td>
@@ -496,7 +497,7 @@ function ApprovalsTab({ pending, reload, onMessage }) {
 
               <div className="admin-listing-info">
                 <h3>{listing.title}</h3>
-                <p>{listing.city}, {listing.state} {listing.zip_code || ""}</p>
+                <p>{formatLocation(listing, { withZip: true })}</p>
                 <p>{formatPrice(listing.price_per_night)} / night</p>
                 <p>Host: {listing.host_name} ({listing.host_email})</p>
                 <p>Maximum guests: {listing.max_guests} · Bedrooms: {listing.bedrooms}</p>
