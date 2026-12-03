@@ -53,6 +53,10 @@ export default function PropertyMap({
   // so only the user's moves show the button.
   const movingByCodeRef = useRef(false);
 
+  // The area the map is showing right now
+  // ("" when it is fitted to the results).
+  const shownAreaRef = useRef("");
+
   const [error, setError] = useState("");
   const [mapMoved, setMapMoved] = useState(false);
 
@@ -193,11 +197,13 @@ export default function PropertyMap({
         movingByCodeRef.current = true;
 
         if (area) {
-          // Keep the user's view. A map rebuilt
-          // while searching an area shows that area.
-          if (createdMap) {
+          // Keep the user's view. A rebuilt map, or
+          // one that showed other results meanwhile
+          // (a name search), goes back to the area.
+          if (createdMap || shownAreaRef.current !== areaKey) {
             map.fitBounds(area, 0);
           }
+          shownAreaRef.current = areaKey;
         } else if (mappable.length === 1) {
           map.setCenter(getPropertyPosition(mappable[0]));
           map.setZoom(SINGLE_PROPERTY_ZOOM);
@@ -209,6 +215,10 @@ export default function PropertyMap({
           );
 
           map.fitBounds(bounds, 48);
+        }
+
+        if (!area) {
+          shownAreaRef.current = "";
         }
 
         // The map is idle once it has finished
@@ -249,12 +259,17 @@ export default function PropertyMap({
 
     setMapMoved(false);
 
-    onSearchArea({
+    const searched = {
       north: northEast.lat(),
       south: southWest.lat(),
       east: northEast.lng(),
       west: southWest.lng(),
-    });
+    };
+
+    // The map already shows this area.
+    shownAreaRef.current = `${searched.north}:${searched.south}:${searched.east}:${searched.west}`;
+
+    onSearchArea(searched);
   }
 
   if (!shouldRender) {

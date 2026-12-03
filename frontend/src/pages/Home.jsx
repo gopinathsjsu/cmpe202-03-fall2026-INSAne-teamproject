@@ -229,6 +229,10 @@ export default function Home() {
 
     setAreaBounds(bounds);
 
+    // Searching an area means the user wants this
+    // part of the map, so drop the name search.
+    setNameQuery("");
+
     // The map area replaces any typed or chosen
     // location; dates and guests still apply.
     setLocation("");
@@ -319,8 +323,10 @@ export default function Home() {
       return;
     }
 
-    // A new search replaces the map area search.
+    // A new search replaces the map area search
+    // and the name search.
     clearAreaSearch();
+    setNameQuery("");
 
     setAppliedFilters({
       // A chosen Google address searches by
@@ -360,14 +366,29 @@ export default function Home() {
     ? nearbyProperties
     : properties;
 
+  // A typed name searches every stay, not just
+  // the map area or the searched location, since
+  // the stay may be somewhere else on the map.
+  const nameSearching = nameQuery.trim() !== "";
+  const usesNearby = !nameSearching && !areaBounds && searchPlace;
+
   // An area search keeps the old results on
   // screen while loading, so it is not counted.
-  const isLoading =
-    loading || (!areaBounds && searchPlace && nearbyLoading);
+  const isLoading = loading || (usesNearby && nearbyLoading);
 
   const currentError =
     loadError ||
-    (areaBounds ? areaError : searchPlace ? nearbyError : "");
+    (nameSearching
+      ? ""
+      : areaBounds
+      ? areaError
+      : searchPlace
+      ? nearbyError
+      : "");
+
+  const hasEnoughRoom = (property) =>
+    !appliedFilters ||
+    Number(property.max_guests) >= appliedFilters.guests;
 
   const filteredProperties = sourceProperties.filter((property) => {
     if (!appliedFilters) {
@@ -391,25 +412,29 @@ export default function Home() {
       !appliedFilters.location ||
       locationText.includes(appliedFilters.location);
 
-    const matchesGuests =
-      Number(property.max_guests) >= appliedFilters.guests;
-
     // Dates are validated here.
     // Overlapping reservations are prevented
     // by PostgreSQL when a customer books.
-    return matchesLocation && matchesGuests;
+    return matchesLocation && hasEnoughRoom(property);
   });
 
-  // The name search narrows whatever the other
-  // searches returned, as the user types.
-  const namedProperties = filterByName(
-    filteredProperties,
-    nameQuery
-  );
+  // The guest count still applies to a name
+  // search; the map area and location do not.
+  const namedProperties = nameSearching
+    ? filterByName(properties.filter(hasEnoughRoom), nameQuery)
+    : filteredProperties;
+
+  // Hide the map area while searching by name, so
+  // the map zooms to the matches instead.
+  const mapArea = nameSearching ? null : areaBounds;
 
   const noNameMatches =
-    filteredProperties.length > 0 &&
-    namedProperties.length === 0;
+    nameSearching && namedProperties.length === 0;
+
+  // The searches the name search is ignoring.
+  const nameOverridesSearch =
+    nameSearching &&
+    Boolean(areaBounds || searchPlace || appliedFilters?.location);
 
   const sortedProperties = sortProperties(
     namedProperties,
@@ -554,14 +579,28 @@ export default function Home() {
         <div className="listings-heading">
           <div>
             <h2>
-              {areaBounds
+              {nameOverridesSearch
+                ? "Stays matching your search"
+                : areaBounds
                 ? "Stays in this map area"
                 : appliedFilters
                 ? "Search Results"
                 : "Explore Amazing Stays"}
             </h2>
 
-            {areaBounds ? (
+            {nameOverridesSearch ? (
+              <p className="area-search-summary">
+                Searching every stay by name, not just{" "}
+                {areaBounds ? "this map area" : "your location"}.{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => setNameQuery("")}
+                >
+                  {areaBounds ? "Back to map area" : "Back to results"}
+                </button>
+              </p>
+            ) : areaBounds ? (
               <p className="area-search-summary">
                 <span role="status">
                   {areaLoading
@@ -708,7 +747,7 @@ export default function Home() {
               Clear name search
             </button>
           </div>
-        ) : areaBounds && filteredProperties.length === 0 ? (
+        ) : mapArea && filteredProperties.length === 0 ? (
 
           /* EMPTY MAP AREA: keep the map so the
              user can move it and search again */
@@ -735,7 +774,7 @@ export default function Home() {
               </button>
             </div>
           </>
-        ) : filteredProperties.length === 0 ? (
+        ) : namedProperties.length === 0 ? (
 
           /* EMPTY STATE */
           <div className="empty-results">
@@ -765,7 +804,7 @@ export default function Home() {
             {/* RESULTS MAP */}
             <PropertyMap
               properties={sortedProperties}
-              area={areaBounds}
+              area={mapArea}
               onSearchArea={handleSearchArea}
               onSelect={(property) =>
                 navigate(`/properties/${property.id}`)
