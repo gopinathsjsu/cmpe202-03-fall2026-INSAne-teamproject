@@ -50,13 +50,27 @@ export function getThemePreference() {
   }
 }
 
+// Fired on window whenever the shown theme or the
+// saved choice changes: detail = { preference, theme }.
+export const THEME_EVENT = "insane-theme-change";
+
 export function applyTheme(preference = getThemePreference()) {
   if (typeof document === "undefined") return;
 
-  document.documentElement.dataset.theme = resolveTheme(
-    preference,
-    systemPrefersDark()
+  const theme = resolveTheme(preference, systemPrefersDark());
+  document.documentElement.dataset.theme = theme;
+
+  window.dispatchEvent(
+    new CustomEvent(THEME_EVENT, {
+      detail: { preference: normalizeThemePreference(preference), theme },
+    })
   );
+}
+
+// The theme on screen right now ("light" or "dark").
+export function getActiveTheme() {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export function setThemePreference(preference) {

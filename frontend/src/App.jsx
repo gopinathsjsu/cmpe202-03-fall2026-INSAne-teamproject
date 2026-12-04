@@ -11,6 +11,7 @@ import {
 // COMPONENTS
 // ==========================================
 import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
 
 // ==========================================
 // PUBLIC PAGES
@@ -216,9 +217,12 @@ export default function App() {
   return (
     <BrowserRouter>
 
+      <div className="app-shell">
+
       {/* NAVIGATION BAR */}
       <Navbar user={user} />
 
+      <div className="app-main">
       <Routes>
 
         {/* ==================================
@@ -489,6 +493,12 @@ export default function App() {
         />
 
       </Routes>
+      </div>
+
+      {/* SITE FOOTER */}
+      <Footer user={user} />
+
+      </div>
     </BrowserRouter>
   );
 }

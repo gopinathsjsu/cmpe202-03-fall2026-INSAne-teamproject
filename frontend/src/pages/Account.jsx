@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { logoutAndGoHome } from "../services/auth";
@@ -10,6 +10,7 @@ import {
 } from "../utils/account";
 
 import {
+  THEME_EVENT,
   THEME_OPTIONS,
   getThemePreference,
   setThemePreference,
@@ -22,6 +23,13 @@ const THEME_ICONS = { light: "☀️", dark: "🌙", system: "💻" };
 // ==========================================
 function AppearanceSetting() {
   const [theme, setTheme] = useState(getThemePreference);
+
+  // Stay in sync with the switch in the header.
+  useEffect(() => {
+    const sync = (event) => setTheme(event.detail.preference);
+    window.addEventListener(THEME_EVENT, sync);
+    return () => window.removeEventListener(THEME_EVENT, sync);
+  }, []);
 
   function choose(value) {
     setTheme(value);
