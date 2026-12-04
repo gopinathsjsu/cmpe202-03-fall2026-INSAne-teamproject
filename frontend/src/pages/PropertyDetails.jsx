@@ -7,6 +7,8 @@ import {
   Bike,
   Car,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Coffee,
   CookingPot,
@@ -14,6 +16,7 @@ import {
   Dumbbell,
   Flame,
   Laptop,
+  LayoutGrid,
   MessageCircle,
   Mountain,
   PawPrint,
@@ -24,6 +27,7 @@ import {
   WashingMachine,
   Waves,
   Wifi,
+  X,
 } from "lucide-react";
 
 // ==========================================
@@ -58,6 +62,7 @@ import NearbyPlaces from "../components/NearbyPlaces";
 import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
 import { formatLocation } from "../utils/address";
+import { getListingPhotos } from "../utils/photos";
 import {
   formatLongDate,
   formatStayRange,
@@ -272,8 +277,9 @@ function Laurel({ flip = false }) {
 // ==========================================
 // COMPONENT: PHOTO GRID
 // One large photo plus four smaller tiles.
-// Listings only store one photo today, so the
-// side tiles show close-ups of that photo.
+// Listings with fewer than five photos fill
+// the spare tiles with close-ups of their
+// photos. Any tile opens the photo viewer.
 // ==========================================
 const DETAIL_CROPS = [
   "20% 25%",
@@ -282,8 +288,8 @@ const DETAIL_CROPS = [
   "80% 80%",
 ];
 
-function PhotoGrid({ imageUrl, title }) {
-  if (!imageUrl) {
+function PhotoGrid({ photos, title, onOpen }) {
+  if (photos.length === 0) {
     return (
       <div className="pd-photo-grid is-empty">
         <span>Photos coming soon</span>
@@ -291,29 +297,170 @@ function PhotoGrid({ imageUrl, title }) {
     );
   }
 
+  const tiles = DETAIL_CROPS.map((position, slot) => {
+    const index = slot + 1;
+
+    if (index < photos.length) {
+      return { index, url: photos[index], crop: null };
+    }
+
+    // Not enough photos: zoom into one we have.
+    return {
+      index: slot % photos.length,
+      url: photos[slot % photos.length],
+      crop: position,
+    };
+  });
+
   return (
     <div className="pd-photo-grid">
-      <div className="pd-photo-cell pd-photo-main">
-        <img src={imageUrl} alt={title} className="pd-photo" />
-      </div>
+      <button
+        type="button"
+        className="pd-photo-cell pd-photo-main"
+        onClick={() => onOpen(0)}
+        aria-label={`Open photo 1 of ${photos.length}`}
+      >
+        <img src={photos[0]} alt={title} className="pd-photo" />
+      </button>
 
-      {DETAIL_CROPS.map((position) => (
-        <div
-          key={position}
-          className="pd-photo-cell pd-photo-detail"
-          aria-hidden="true"
+      {tiles.map(({ index, url, crop }, slot) => (
+        <button
+          type="button"
+          key={slot}
+          className={`pd-photo-cell pd-photo-detail${crop ? " is-crop" : ""}`}
+          onClick={() => onOpen(index)}
+          tabIndex={crop ? -1 : undefined}
+          aria-hidden={crop ? "true" : undefined}
+          aria-label={crop ? undefined : `Open photo ${index + 1} of ${photos.length}`}
         >
           <img
-            src={imageUrl}
+            src={url}
             alt=""
             className="pd-photo"
-            style={{
-              objectPosition: position,
-              transformOrigin: position,
-            }}
+            style={
+              crop
+                ? { objectPosition: crop, transformOrigin: crop }
+                : undefined
+            }
           />
-        </div>
+        </button>
       ))}
+
+      {photos.length > 1 && (
+        <button
+          type="button"
+          className="pd-show-all"
+          onClick={() => onOpen(0)}
+        >
+          <LayoutGrid size={16} aria-hidden="true" />
+          Show all {photos.length} photos
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// COMPONENT: PHOTO VIEWER
+// Full-screen photos with arrow keys and Esc.
+// ==========================================
+function PhotoViewer({ photos, title, index, onChange, onClose }) {
+  const closeRef = useRef(null);
+  const count = photos.length;
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight") onChange((index + 1) % count);
+      if (event.key === "ArrowLeft") onChange((index - 1 + count) % count);
+    }
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [index, count, onChange, onClose]);
+
+  return (
+    <div
+      className="pd-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Photos of ${title}`}
+    >
+      <div className="pd-viewer-bar">
+        <button
+          ref={closeRef}
+          type="button"
+          className="pd-viewer-close"
+          onClick={onClose}
+          aria-label="Close photos"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+
+        <span className="pd-viewer-count" aria-live="polite">
+          {index + 1} / {count}
+        </span>
+      </div>
+
+      <div className="pd-viewer-stage">
+        {count > 1 && (
+          <button
+            type="button"
+            className="pd-viewer-nav"
+            onClick={() => onChange((index - 1 + count) % count)}
+            aria-label="Previous photo"
+          >
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+        )}
+
+        <img
+          src={photos[index]}
+          alt={`${title}, photo ${index + 1} of ${count}`}
+          className="pd-viewer-photo"
+        />
+
+        {count > 1 && (
+          <button
+            type="button"
+            className="pd-viewer-nav"
+            onClick={() => onChange((index + 1) % count)}
+            aria-label="Next photo"
+          >
+            <ChevronRight size={22} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {count > 1 && (
+        <div className="pd-viewer-strip">
+          {photos.map((url, i) => (
+            <button
+              type="button"
+              key={url}
+              className={i === index ? "is-active" : ""}
+              onClick={() => onChange(i)}
+              aria-label={`Show photo ${i + 1}`}
+              aria-current={i === index ? "true" : undefined}
+            >
+              <img src={url} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -379,6 +526,9 @@ export default function PropertyDetails() {
   // ==========================================
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Index of the photo open in the viewer.
+  const [viewerIndex, setViewerIndex] = useState(null);
   const [propertyError, setPropertyError] =
     useState("");
 
@@ -882,6 +1032,8 @@ export default function PropertyDetails() {
   // ==========================================
   // LOADING STATE
   // ==========================================
+  const photos = getListingPhotos(property);
+
   if (loading) {
     return (
       <main className="details-page">
@@ -968,9 +1120,20 @@ export default function PropertyDetails() {
           PHOTO GRID
       ====================================== */}
       <PhotoGrid
-        imageUrl={property.image_url}
+        photos={photos}
         title={property.title}
+        onOpen={setViewerIndex}
       />
+
+      {viewerIndex !== null && photos.length > 0 && (
+        <PhotoViewer
+          photos={photos}
+          title={property.title}
+          index={viewerIndex}
+          onChange={setViewerIndex}
+          onClose={() => setViewerIndex(null)}
+        />
+      )}
 
       <div className="property-details-layout">
 
