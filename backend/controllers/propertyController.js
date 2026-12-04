@@ -1,7 +1,9 @@
 const { pool } = require("../config/db");
+
 const {
   queuePropertyLocationUpdate,
 } = require("../services/propertyLocationService");
+
 const {
   getNearbyPlaces,
 } = require("../services/propertyNearbyPlacesService");
@@ -9,6 +11,9 @@ const {
   getStayWeather,
   resolveStayDates,
 } = require("../services/weatherService");
+const {
+  buildAvailability,
+} = require("../services/availabilityService");
 
 // ==========================================
 // VALIDATION HELPERS
@@ -525,7 +530,6 @@ const createProperty = async (req, res) => {
       message: "Property submitted for approval",
       property,
     });
-
   } catch (error) {
     console.error("Create property error:", error);
 
@@ -552,7 +556,6 @@ const getMyProperties = async (req, res) => {
     return res.status(200).json({
       properties: result.rows,
     });
-
   } catch (error) {
     console.error("Get host properties error:", error);
 
@@ -568,13 +571,12 @@ const getMyProperties = async (req, res) => {
 // Coordinates are rounded to about 1 km so
 // the map shows the area, not the exact home.
 // ==========================================
-// "Today" is measured in the app's local timezone rather
-// than the database server's (cloud databases run on UTC,
-// which would roll over to "tomorrow" in the afternoon).
+
 const BOOKING_DAY_TIMEZONE = "America/Los_Angeles";
 
-// Confirmed bookings made since local midnight.
-// Must be used with a plain "FROM properties" (no alias).
+// ==========================================
+// BOOKINGS MADE TODAY
+// ==========================================
 const bookedTodayColumn = `
   (
     SELECT COUNT(*)::int
@@ -582,14 +584,40 @@ const bookedTodayColumn = `
     WHERE booked_today.property_id = properties.id
       AND booked_today.status = 'confirmed'
       AND booked_today.created_at >= (
-        DATE_TRUNC('day', NOW() AT TIME ZONE '${BOOKING_DAY_TIMEZONE}')
-          AT TIME ZONE '${BOOKING_DAY_TIMEZONE}'
+        DATE_TRUNC(
+          'day',
+          NOW() AT TIME ZONE '${BOOKING_DAY_TIMEZONE}'
+        ) AT TIME ZONE '${BOOKING_DAY_TIMEZONE}'
       )
   ) AS booked_today
 `;
 
+// ==========================================
+// CUSTOMER REVIEW STATISTICS
+// Calculate rating and review count from
+// the existing PostgreSQL reviews table.
+// ==========================================
+const reviewRatingColumns = `
+  (
+    SELECT
+      ROUND(AVG(r.rating)::numeric, 2)::float8
+    FROM reviews r
+    WHERE r.property_id = properties.id
+  ) AS average_rating,
+
+  (
+    SELECT COUNT(*)::int
+    FROM reviews r
+    WHERE r.property_id = properties.id
+  ) AS review_count
+`;
+
+// ==========================================
+// PUBLIC PROPERTY RESPONSE FIELDS
+// ==========================================
 const publicColumns = `
   ${bookedTodayColumn},
+  ${reviewRatingColumns},
   ROUND(latitude::numeric, 2)::float8 AS latitude,
   ROUND(longitude::numeric, 2)::float8 AS longitude,
   id,
@@ -615,7 +643,7 @@ const publicColumns = `
 
 // ==========================================
 // VALIDATE NEARBY SEARCH QUERY
-// ?lat=37.33&lng=-121.88&radius=25 (miles)
+// ?lat=37.33&lng=-121.88&radius=25
 // ==========================================
 const DEFAULT_RADIUS_MILES = 25;
 const MAX_RADIUS_MILES = 100;
@@ -664,13 +692,19 @@ function validateNearbyQuery(query) {
       radiusMiles > MAX_RADIUS_MILES
     ) {
       return {
-        error: `radius must be greater than 0 and at most ${MAX_RADIUS_MILES} miles`,
+        error:
+          `radius must be greater than 0 ` +
+          `and at most ${MAX_RADIUS_MILES} miles`,
       };
     }
   }
 
   return {
-    values: { latitude, longitude, radiusMiles },
+    values: {
+      latitude,
+      longitude,
+      radiusMiles,
+    },
   };
 }
 
@@ -725,16 +759,18 @@ function validateAreaQuery(query) {
 
 // ==========================================
 // LISTING FILTERS
-// ?city=Austin&state=TX&zip=78704&country=US
-// City, state, and country ignore letter case;
-// ZIP must match. Blank values are ignored.
+// ?city=Austin&state=TX&zip=78704
+// City and state ignore letter case; ZIP must match.
+// Blank values are ignored.
 // ==========================================
 function buildListingFilters(query) {
   const conditions = [];
   const values = [];
 
   const text = (value) =>
-    typeof value === "string" ? value.trim() : "";
+    typeof value === "string"
+      ? value.trim()
+      : "";
 
   const city = text(query?.city);
   const state = text(query?.state);
@@ -748,17 +784,26 @@ function buildListingFilters(query) {
 
   if (city) {
     values.push(city);
-    conditions.push(`LOWER(city) = LOWER($${values.length})`);
+
+    conditions.push(
+      `LOWER(city) = LOWER($${values.length})`
+    );
   }
 
   if (state) {
     values.push(state);
-    conditions.push(`LOWER(state) = LOWER($${values.length})`);
+
+    conditions.push(
+      `LOWER(state) = LOWER($${values.length})`
+    );
   }
 
   if (zip) {
     values.push(zip);
-    conditions.push(`zip_code = $${values.length}`);
+
+    conditions.push(
+      `zip_code = $${values.length}`
+    );
   }
 
   return { conditions, values };
@@ -767,10 +812,11 @@ function buildListingFilters(query) {
 // ==========================================
 // GET /api/properties
 // PUBLIC: APPROVED PROPERTIES
-// Optional ?city&state&zip filters the list.
-// Optional ?lat&lng&radius returns only
-// properties within radius miles, nearest first
-// (the city, state and zip filters do not apply).
+//
+// Optional:
+// ?city&state&zip
+// ?lat&lng&radius
+// ?sort=rating
 // ==========================================
 const getApprovedProperties = async (req, res) => {
   try {
@@ -782,6 +828,9 @@ const getApprovedProperties = async (req, res) => {
       });
     }
 
+    // ======================================
+    // NEARBY PROPERTY SEARCH
+    // ======================================
     if (nearby.values) {
       return res.status(200).json({
         properties: await findNearbyProperties(
@@ -817,21 +866,38 @@ const getApprovedProperties = async (req, res) => {
       );
     }
 
+    // ======================================
+    // HIGHEST RATED SORTING
+    // ======================================
+    const sortByRating =
+      req.query.sort === "rating";
+
+    const orderBy = sortByRating
+      ? `average_rating DESC NULLS LAST,
+         review_count DESC,
+         created_at DESC,
+         id DESC`
+      : "created_at DESC, id DESC";
+
     const result = await pool.query(
       `SELECT ${publicColumns}
        FROM properties
        WHERE status = 'approved'
-       ${filters.conditions.map((c) => `AND ${c}`).join("\n       ")}
-       ORDER BY created_at DESC, id DESC`,
+       ${filters.conditions
+         .map((c) => `AND ${c}`)
+         .join("\n       ")}
+       ORDER BY ${orderBy}`,
       filters.values
     );
 
     return res.status(200).json({
       properties: result.rows,
     });
-
   } catch (error) {
-    console.error("Get approved properties error:", error);
+    console.error(
+      "Get approved properties error:",
+      error
+    );
 
     return res.status(500).json({
       message: "Failed to retrieve properties",
@@ -841,19 +907,19 @@ const getApprovedProperties = async (req, res) => {
 
 // ==========================================
 // FIND NEARBY APPROVED PROPERTIES
-// Distance is measured from the rounded public
-// coordinates so it cannot reveal the exact home.
+// Distance is measured from rounded public
+// coordinates to avoid revealing exact homes.
 // ==========================================
 async function findNearbyProperties({
   latitude,
   longitude,
   radiusMiles,
 }) {
-  // Bounding box prefilter, padded to cover
-  // the rounding of public coordinates.
   const padding = 0.01;
+
   const latDelta =
     radiusMiles / MILES_PER_DEGREE_LAT + padding;
+
   const lngDelta =
     radiusMiles /
       (MILES_PER_DEGREE_LAT *
@@ -869,11 +935,20 @@ async function findNearbyProperties({
        SELECT
          public_properties.*,
          ROUND((
-           3958.8 * 2 * ASIN(LEAST(1, SQRT(
-             POWER(SIN(RADIANS(latitude - $1) / 2), 2) +
-             COS(RADIANS($1)) * COS(RADIANS(latitude)) *
-             POWER(SIN(RADIANS(longitude - $2) / 2), 2)
-           )))
+           3958.8 * 2 * ASIN(
+             LEAST(1, SQRT(
+               POWER(
+                 SIN(RADIANS(latitude - $1) / 2),
+                 2
+               ) +
+               COS(RADIANS($1)) *
+               COS(RADIANS(latitude)) *
+               POWER(
+                 SIN(RADIANS(longitude - $2) / 2),
+                 2
+               )
+             ))
+           )
          )::numeric, 1)::float8 AS distance_miles
        FROM (
          SELECT ${publicColumns}
@@ -930,7 +1005,6 @@ const getPropertyById = async (req, res) => {
     return res.status(200).json({
       property: result.rows[0],
     });
-
   } catch (error) {
     console.error("Get property error:", error);
 
@@ -963,29 +1037,103 @@ const updateProperty = async (req, res) => {
     }
 
     // Prevent excluding already confirmed stays.
-    if (
-      await scheduleConflictsWithBookings(
-        id,
-        validation.values.schedule
-      )
-    ) {
-      return res.status(409).json({
-        message:
-          "Availability change conflicts with an existing confirmed booking",
-      });
+    if (schedule) {
+      const conflict = await pool.query(
+        `SELECT 1
+         FROM bookings
+         WHERE property_id = $1
+           AND status = 'confirmed'
+           AND (
+             check_in < $2::date
+             OR check_out > $3::date
+           )
+         LIMIT 1`,
+        [
+          id,
+          schedule.availableFrom,
+          schedule.availableTo,
+        ]
+      );
+
+      if (conflict.rows.length > 0) {
+        return res.status(409).json({
+          message:
+            "Availability change conflicts with an existing confirmed booking",
+        });
+      }
     }
 
-    // Host edits go back to admin review.
-    const property = await updatePropertyRecord(
-      id,
-      validation.values,
-      { hostId: req.user.id, status: "pending" }
+    const result = await pool.query(
+      `UPDATE properties
+       SET
+         title = $1,
+         description = $2,
+         city = $3::text,
+         state = $4::text,
+         zip_code = $5::text,
+         price_per_night = $6,
+         max_guests = $7,
+         bedrooms = $8,
+         amenities = $9,
+         image_url = $10,
+         address = COALESCE($11, address),
+         contact_info = COALESCE($12, contact_info),
+         available_from = COALESCE($13, available_from),
+         available_to = COALESCE($14, available_to),
+         check_in_time = COALESCE($15, check_in_time),
+         check_out_time = COALESCE($16, check_out_time),
+         -- Clear stale coordinates when the location changes.
+         latitude = CASE
+           WHEN address IS DISTINCT FROM COALESCE($11, address)
+             OR city IS DISTINCT FROM $3::text
+             OR state IS DISTINCT FROM $4::text
+             OR zip_code IS DISTINCT FROM $5::text
+           THEN NULL
+           ELSE latitude
+         END,
+         longitude = CASE
+           WHEN address IS DISTINCT FROM COALESCE($11, address)
+             OR city IS DISTINCT FROM $3::text
+             OR state IS DISTINCT FROM $4::text
+             OR zip_code IS DISTINCT FROM $5::text
+           THEN NULL
+           ELSE longitude
+         END,
+         status = 'pending'
+       WHERE id = $17
+         AND host_id = $18
+       RETURNING *`,
+      [
+        p.title,
+        p.description,
+        p.city,
+        p.state,
+        p.zipCode,
+        p.price,
+        p.guests,
+        p.bedrooms,
+        p.amenities,
+        p.image,
+        p.address,
+        p.contactInfo,
+        schedule?.availableFrom || null,
+        schedule?.availableTo || null,
+        schedule?.checkInTime || null,
+        schedule?.checkOutTime || null,
+        id,
+        req.user.id,
+      ]
     );
 
     if (!property) {
       return res.status(404).json({
-        message: "Property not found or access denied",
+        message:
+          "Property not found or access denied",
       });
+    }
+
+    if (result.rows[0].latitude === null) {
+      queuePropertyLocationUpdate(result.rows[0]);
     }
 
     return res.status(200).json({
@@ -993,7 +1141,6 @@ const updateProperty = async (req, res) => {
         "Property updated and submitted for approval",
       property,
     });
-
   } catch (error) {
     console.error("Update property error:", error);
 
@@ -1032,7 +1179,8 @@ const deleteProperty = async (req, res) => {
 
     if (outcome === "not_found") {
       return res.status(404).json({
-        message: "Property not found or access denied",
+        message:
+          "Property not found or access denied",
       });
     }
 
@@ -1040,7 +1188,6 @@ const deleteProperty = async (req, res) => {
       message:
         "Cannot delete a property with booking history",
     });
-
   } catch (error) {
     console.error("Delete property error:", error);
 
@@ -1051,14 +1198,8 @@ const deleteProperty = async (req, res) => {
 };
 
 // ==========================================
-// EXPORT ALL PROPERTY CONTROLLERS
-// ==========================================
-// ==========================================
-// GET NEARBY PLACES FOR A PROPERTY
 // GET /api/properties/:id/nearby
-// Hospitals, pharmacies, schools, and grocery
-// stores found automatically from the listing's
-// location. Public, approved listings only.
+// PUBLIC: NEARBY PLACES FOR A PROPERTY
 // ==========================================
 const getPropertyNearbyPlaces = async (req, res) => {
   try {
@@ -1084,7 +1225,8 @@ const getPropertyNearbyPlaces = async (req, res) => {
       });
     }
 
-    const { status, places } = await getNearbyPlaces(id);
+    const { status, places } =
+      await getNearbyPlaces(id);
 
     return res.status(200).json({
       status,
@@ -1097,12 +1239,12 @@ const getPropertyNearbyPlaces = async (req, res) => {
         distanceMiles: place.distance_miles,
       })),
     });
-
   } catch (error) {
     console.error("Get nearby places error:", error);
 
     return res.status(500).json({
-      message: "Failed to retrieve nearby places",
+      message:
+        "Failed to retrieve nearby places",
     });
   }
 };
@@ -1184,6 +1326,104 @@ const getPropertyWeather = async (req, res) => {
   }
 };
 
+// ==========================================
+// GET /api/properties/:id/availability
+// PUBLIC: can these dates be booked, and which
+// dates are recommended instead?
+// Optional ?checkIn=&checkOut= (YYYY-MM-DD) and
+// ?guests=. Only booked date ranges are shared,
+// never who booked them.
+// ==========================================
+const getPropertyAvailability = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { checkIn, checkOut, guests } = req.query;
+
+    if (!isPositiveId(id)) {
+      return res.status(400).json({
+        message: "Invalid property ID",
+      });
+    }
+
+    for (const value of [checkIn, checkOut]) {
+      if (value !== undefined && value !== "" && !isValidIsoDate(value)) {
+        return res.status(400).json({
+          message: "Dates must use YYYY-MM-DD format",
+        });
+      }
+    }
+
+    if (
+      guests !== undefined &&
+      guests !== "" &&
+      !/^[1-9]\d*$/.test(String(guests))
+    ) {
+      return res.status(400).json({
+        message: "Guests must be a positive whole number",
+      });
+    }
+
+    const propertyResult = await pool.query(
+      `SELECT
+         max_guests,
+         TO_CHAR(available_from, 'YYYY-MM-DD') AS available_from,
+         TO_CHAR(available_to, 'YYYY-MM-DD') AS available_to
+       FROM properties
+       WHERE id = $1
+         AND status = 'approved'`,
+      [id]
+    );
+
+    const property = propertyResult.rows[0];
+
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
+
+    const today = localToday();
+
+    const bookingsResult = await pool.query(
+      `SELECT
+         TO_CHAR(check_in, 'YYYY-MM-DD') AS check_in,
+         TO_CHAR(check_out, 'YYYY-MM-DD') AS check_out
+       FROM bookings
+       WHERE property_id = $1
+         AND status = 'confirmed'
+         AND check_out > $2::date
+       ORDER BY check_in`,
+      [id, today]
+    );
+
+    return res.status(200).json(
+      buildAvailability({
+        checkIn: checkIn || null,
+        checkOut: checkOut || null,
+        guests: guests ? Number(guests) : null,
+        today,
+        availableFrom: property.available_from,
+        availableTo: property.available_to,
+        maxGuests: Number(property.max_guests) || null,
+        bookings: bookingsResult.rows.map((row) => ({
+          checkIn: row.check_in,
+          checkOut: row.check_out,
+        })),
+      })
+    );
+
+  } catch (error) {
+    console.error("Get property availability error:", error);
+
+    return res.status(500).json({
+      message: "Failed to check availability",
+    });
+  }
+};
+
+// ==========================================
+// EXPORT ALL PROPERTY CONTROLLERS
+// ==========================================
 module.exports = {
   buildListingFilters,
   validateAreaQuery,
@@ -1199,6 +1439,7 @@ module.exports = {
   getPropertyById,
   getPropertyNearbyPlaces,
   getPropertyWeather,
+  getPropertyAvailability,
   updateProperty,
   deleteProperty,
 };

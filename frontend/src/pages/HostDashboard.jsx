@@ -266,8 +266,8 @@ export default function HostDashboard({ user }) {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      background: "#f3f3f3",
-                      color: "#777",
+                      background: "var(--surface-muted)",
+                      color: "var(--text-muted)",
                       textAlign: "center",
                       padding: "20px",
                     }}
