@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import confetti from "canvas-confetti";
 
 // ==========================================
 // AUTHENTICATION
@@ -145,6 +146,53 @@ function RatingStars({ rating, size = "20px" }) {
 }
 
 // ==========================================
+// HELPER: CELEBRATE SUCCESSFUL BOOKING
+// ==========================================
+// Confetti only appears when the backend
+// successfully creates the reservation.
+// ==========================================
+function celebrateBooking() {
+  const colors = [
+    "#ff385c",
+    "#ffd166",
+    "#06d6a0",
+    "#118ab2",
+    "#a78bfa",
+  ];
+
+  const options = {
+    colors,
+    disableForReducedMotion: true,
+  };
+
+  // Left-side confetti burst.
+  confetti({
+    ...options,
+    particleCount: 90,
+    angle: 60,
+    spread: 65,
+    origin: { x: 0, y: 0.65 },
+  });
+
+  // Right-side confetti burst.
+  confetti({
+    ...options,
+    particleCount: 90,
+    angle: 120,
+    spread: 65,
+    origin: { x: 1, y: 0.65 },
+  });
+
+  // Center celebration.
+  confetti({
+    ...options,
+    particleCount: 110,
+    spread: 100,
+    origin: { y: 0.55 },
+  });
+}
+
+// ==========================================
 // MAIN PROPERTY DETAILS COMPONENT
 // ==========================================
 export default function PropertyDetails() {
@@ -158,7 +206,8 @@ export default function PropertyDetails() {
   // ==========================================
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [propertyError, setPropertyError] = useState("");
+  const [propertyError, setPropertyError] =
+    useState("");
 
   // ==========================================
   // BOOKING STATE
@@ -166,24 +215,44 @@ export default function PropertyDetails() {
   const [bookingLoading, setBookingLoading] =
     useState(false);
 
+  // Confetti confirmation state.
+  const [bookingSuccess, setBookingSuccess] =
+    useState(false);
+
+  // Track the redirect timer for cleanup.
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
+
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(1);
 
-  const [availability, setAvailability] = useState(null);
+  const [availability, setAvailability] =
+    useState(null);
+
   const [error, setError] = useState("");
 
   // ==========================================
   // REVIEWS STATE
   // ==========================================
   const [reviews, setReviews] = useState([]);
-  const [averageRating, setAverageRating] = useState(0);
-  const [totalReviews, setTotalReviews] = useState(0);
+  const [averageRating, setAverageRating] =
+    useState(0);
+  const [totalReviews, setTotalReviews] =
+    useState(0);
 
   const [reviewsLoading, setReviewsLoading] =
     useState(true);
 
-  const [reviewsError, setReviewsError] = useState("");
+  const [reviewsError, setReviewsError] =
+    useState("");
 
   // ==========================================
   // CUSTOMER-HOST MESSAGING STATE
@@ -191,7 +260,8 @@ export default function PropertyDetails() {
   const [contactingHost, setContactingHost] =
     useState(false);
 
-  const [contactError, setContactError] = useState("");
+  const [contactError, setContactError] =
+    useState("");
 
   // ==========================================
   // LOAD PROPERTY FROM POSTGRESQL
@@ -211,6 +281,7 @@ export default function PropertyDetails() {
       setAvailability(null);
       setError("");
       setContactError("");
+      setBookingSuccess(false);
 
       try {
         const data = await getBackendPropertyById(id);
@@ -273,7 +344,8 @@ export default function PropertyDetails() {
       } catch (err) {
         if (active) {
           setReviewsError(
-            err.message || "Unable to load guest reviews."
+            err.message ||
+              "Unable to load guest reviews."
           );
         }
       } finally {
@@ -300,22 +372,29 @@ export default function PropertyDetails() {
     Number(property?.max_guests) || 1
   );
 
-  const price = Number(property?.price_per_night) || 0;
+  const price =
+    Number(property?.price_per_night) || 0;
 
-  const nights = calculateNights(checkIn, checkOut);
+  const nights = calculateNights(
+    checkIn,
+    checkOut
+  );
 
   const validNights =
     Number.isFinite(nights) &&
     nights >= 1 &&
     nights <= 14;
 
-  const stayDatesValid = validNights && checkIn >= today;
+  const stayDatesValid =
+    validNights && checkIn >= today;
 
   const total = validNights
     ? nights * price
     : 0;
 
-  const amenities = getAmenities(property?.amenities);
+  const amenities = getAmenities(
+    property?.amenities
+  );
 
   // ==========================================
   // VALIDATE RESERVATION INPUT
@@ -363,6 +442,7 @@ export default function PropertyDetails() {
         available: false,
         message: validationError,
       });
+
       return;
     }
 
@@ -375,7 +455,7 @@ export default function PropertyDetails() {
   }
 
   // ==========================================
-  // CREATE BOOKING
+  // CREATE BOOKING WITH CONFETTI
   // ==========================================
   async function handleBooking(event) {
     event.preventDefault();
@@ -383,7 +463,10 @@ export default function PropertyDetails() {
     setError("");
     setAvailability(null);
 
-    if (bookingLoading) return;
+    // Prevent duplicate reservations.
+    if (bookingLoading || bookingSuccess) {
+      return;
+    }
 
     const token = getAuthToken();
 
@@ -393,7 +476,9 @@ export default function PropertyDetails() {
     }
 
     if (user.role !== "customer") {
-      setError("Only customers can make reservations.");
+      setError(
+        "Only customers can make reservations."
+      );
       return;
     }
 
@@ -407,6 +492,7 @@ export default function PropertyDetails() {
     setBookingLoading(true);
 
     try {
+      // Create the reservation in the backend.
       await createBooking({
         propertyId: property.id,
         checkIn,
@@ -414,18 +500,46 @@ export default function PropertyDetails() {
         guests: Number(guests),
       });
 
-      navigate("/my-bookings");
-    } catch (err) {
-      setError(
-        err.message || "Failed to create reservation."
+      // ======================================
+      // BOOKING SUCCESSFUL
+      // ======================================
+      setBookingSuccess(true);
+
+      // Play animation only after success.
+      // Animation issues must not be treated
+      // as reservation failures.
+      try {
+        celebrateBooking();
+      } catch (animationError) {
+        console.warn(
+          "Booking confirmed, but confetti could not play:",
+          animationError
+        );
+      }
+
+      // Allow the customer to see the
+      // celebration before redirecting.
+      redirectTimerRef.current = window.setTimeout(
+        () => {
+          navigate("/my-bookings");
+        },
+        1800
       );
-    } finally {
+    } catch (err) {
+      // ======================================
+      // BOOKING FAILED
+      // ======================================
+      setError(
+        err.message ||
+          "Failed to create reservation."
+      );
+
       setBookingLoading(false);
     }
   }
 
   // ==========================================
-  // NEW: CONTACT PROPERTY HOST
+  // CONTACT PROPERTY HOST
   // ==========================================
   async function handleContactHost() {
     setContactError("");
@@ -434,7 +548,6 @@ export default function PropertyDetails() {
       return;
     }
 
-    // Guests must log in before messaging a host.
     const token = getAuthToken();
 
     if (!user || !token) {
@@ -442,7 +555,6 @@ export default function PropertyDetails() {
       return;
     }
 
-    // Only customers may initiate conversations.
     if (user.role !== "customer") {
       setContactError(
         "Only customers can contact property hosts."
@@ -453,13 +565,13 @@ export default function PropertyDetails() {
     setContactingHost(true);
 
     try {
-      // Creates a conversation or returns an existing one.
       const result = await startConversation(
         property.id,
         token
       );
 
-      const conversationId = result.conversation?.id;
+      const conversationId =
+        result.conversation?.id;
 
       if (!conversationId) {
         throw new Error(
@@ -467,7 +579,6 @@ export default function PropertyDetails() {
         );
       }
 
-      // Open the correct conversation in Messages.
       navigate(
         `/messages?conversation=${encodeURIComponent(
           conversationId
@@ -490,6 +601,7 @@ export default function PropertyDetails() {
     return (
       <main className="details-page">
         <h2>Loading property...</h2>
+
         <p>Retrieving property information.</p>
       </main>
     );
@@ -550,7 +662,9 @@ export default function PropertyDetails() {
 
       {/* PROPERTY LOCATION */}
       <p className="property-location">
-        {formatLocation(property, { withZip: true })}
+        {formatLocation(property, {
+          withZip: true,
+        })}
       </p>
 
       {/* BOOKINGS MADE TODAY */}
@@ -575,7 +689,9 @@ export default function PropertyDetails() {
               marginBottom: "20px",
             }}
           >
-            <RatingStars rating={averageRating} />
+            <RatingStars
+              rating={averageRating}
+            />
 
             <strong>
               {averageRating.toFixed(1)}
@@ -628,13 +744,16 @@ export default function PropertyDetails() {
 
           <p>
             {property.description ||
-              `Enjoy your stay at ${property.title}, located in ${formatLocation(property)}.`}
+              `Enjoy your stay at ${property.title}, located in ${formatLocation(
+                property
+              )}.`}
           </p>
 
           {/* PROPERTY CAPACITY */}
           <div className="property-details-info">
             <p>
-              <strong>Guests:</strong> Up to {maxGuests}
+              <strong>Guests:</strong> Up to{" "}
+              {maxGuests}
             </p>
 
             <p>
@@ -678,26 +797,29 @@ export default function PropertyDetails() {
                 />
 
                 <p className="map-note">
-                  The map shows the approximate area.
+                  The map shows the approximate
+                  area.
                 </p>
               </>
             )}
 
           {/* ==================================
-              WEATHER FOR THE STAY (Open-Meteo)
-              Uses the booking card's dates once
-              they are valid.
+              WEATHER FOR THE STAY
           ================================== */}
           {getPropertyPosition(property) && (
             <WeatherForStay
               propertyId={property.id}
-              start={stayDatesValid ? checkIn : null}
-              end={stayDatesValid ? checkOut : null}
+              start={
+                stayDatesValid ? checkIn : null
+              }
+              end={
+                stayDatesValid ? checkOut : null
+              }
             />
           )}
 
           {/* ==================================
-              NEARBY PLACES (found automatically)
+              NEARBY PLACES
           ================================== */}
           <NearbyPlaces
             key={property.id}
@@ -710,7 +832,9 @@ export default function PropertyDetails() {
           <section
             className="property-reviews-section"
             aria-labelledby="guest-reviews-title"
-            style={{ marginTop: "32px" }}
+            style={{
+              marginTop: "32px",
+            }}
           >
             <h2 id="guest-reviews-title">
               Guest Reviews
@@ -739,8 +863,9 @@ export default function PropertyDetails() {
                 <p>No reviews yet.</p>
 
                 <p>
-                  Be the first guest to review this
-                  property after completing a stay.
+                  Be the first guest to review
+                  this property after completing
+                  a stay.
                 </p>
               </div>
             ) : (
@@ -769,9 +894,12 @@ export default function PropertyDetails() {
                     />
 
                     <strong
-                      style={{ fontSize: "24px" }}
+                      style={{
+                        fontSize: "24px",
+                      }}
                     >
-                      {averageRating.toFixed(1)} / 5
+                      {averageRating.toFixed(1)}
+                      {" "}/ 5
                     </strong>
                   </div>
 
@@ -806,7 +934,8 @@ export default function PropertyDetails() {
                           display: "flex",
                           justifyContent:
                             "space-between",
-                          alignItems: "flex-start",
+                          alignItems:
+                            "flex-start",
                           flexWrap: "wrap",
                           gap: "10px",
                         }}
@@ -823,7 +952,9 @@ export default function PropertyDetails() {
                             }}
                           >
                             <RatingStars
-                              rating={review.rating}
+                              rating={
+                                review.rating
+                              }
                             />
                           </p>
                         </div>
@@ -846,9 +977,12 @@ export default function PropertyDetails() {
                       </p>
 
                       <small
-                        style={{ color: "#666" }}
+                        style={{
+                          color: "#666",
+                        }}
                       >
-                        Review from a completed booking
+                        Review from a completed
+                        booking
                       </small>
                     </article>
                   ))}
@@ -887,7 +1021,9 @@ export default function PropertyDetails() {
                     min={today}
                     value={checkIn}
                     onChange={(event) => {
-                      setCheckIn(event.target.value);
+                      setCheckIn(
+                        event.target.value
+                      );
                       setAvailability(null);
                       setError("");
                     }}
@@ -907,7 +1043,9 @@ export default function PropertyDetails() {
                     min={checkIn || today}
                     value={checkOut}
                     onChange={(event) => {
-                      setCheckOut(event.target.value);
+                      setCheckOut(
+                        event.target.value
+                      );
                       setAvailability(null);
                       setError("");
                     }}
@@ -980,6 +1118,40 @@ export default function PropertyDetails() {
                 </p>
               )}
 
+              {/* ==================================
+                  BOOKING SUCCESS MESSAGE
+              ================================== */}
+              {bookingSuccess && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    padding: "18px",
+                    marginTop: "16px",
+                    marginBottom: "16px",
+                    borderRadius: "12px",
+                    backgroundColor: "#f0fff4",
+                    border: "1px solid #86efac",
+                    color: "#166534",
+                    textAlign: "center",
+                  }}
+                >
+                  <h3
+                    style={{
+                      margin: "0 0 8px",
+                    }}
+                  >
+                    🎉 Booking Confirmed!
+                  </h3>
+
+                  <p style={{ margin: 0 }}>
+                    Your reservation was
+                    successful. Opening My
+                    Bookings...
+                  </p>
+                </div>
+              )}
+
               {/* BOOKING ERROR */}
               {error && (
                 <p
@@ -996,7 +1168,8 @@ export default function PropertyDetails() {
               {validNights && (
                 <div className="booking-price-summary">
                   <p>
-                    {formatPrice(price)} × {nights}{" "}
+                    {formatPrice(price)} ×{" "}
+                    {nights}{" "}
                     {nights === 1
                       ? "night"
                       : "nights"}
@@ -1016,7 +1189,9 @@ export default function PropertyDetails() {
                 className="book-now-btn"
                 disabled={bookingLoading}
               >
-                {bookingLoading
+                {bookingSuccess
+                  ? "Booking Confirmed!"
+                  : bookingLoading
                   ? "Processing reservation..."
                   : "Reserve Now"}
               </button>
@@ -1032,7 +1207,7 @@ export default function PropertyDetails() {
             </form>
 
             {/* ==================================
-                NEW: CONTACT HOST BUTTON
+                CONTACT HOST BUTTON
             ================================== */}
             {(!user || user.role === "customer") && (
               <div
@@ -1071,8 +1246,8 @@ export default function PropertyDetails() {
                     textAlign: "center",
                   }}
                 >
-                  Have a question? Message the host
-                  before booking.
+                  Have a question? Message the
+                  host before booking.
                 </p>
 
                 {contactError && (
@@ -1088,10 +1263,8 @@ export default function PropertyDetails() {
                 )}
               </div>
             )}
-
           </div>
         </div>
-
       </div>
     </main>
   );
