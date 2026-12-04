@@ -5154,6 +5154,192 @@ mark.search-hit {
 }
 
 /* ==========================================
+   HOME HERO PHOTO SLIDESHOW
+========================================== */
+.hero-section.has-slideshow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(520px, 72vh, 720px);
+  padding: 80px 7% 110px;
+  background: #1c1c1e;
+}
+
+.hero-slideshow,
+.hero-slides,
+.hero-slide,
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-slideshow {
+  z-index: -1;
+}
+
+.hero-slide {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.hero-slide.is-active {
+  opacity: 1;
+}
+
+.hero-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  transition: transform 7s ease-out;
+}
+
+/* Slow zoom on the photo being shown. */
+.hero-slide.is-active img {
+  transform: scale(1);
+}
+
+.hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+.hero-section.has-slideshow .hero-content h1 {
+  color: #ffffff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+}
+
+.hero-section.has-slideshow .hero-content p {
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
+}
+
+.hero-section.has-slideshow .search-bar,
+.hero-section.has-slideshow .hero-content {
+  width: 100%;
+}
+
+.hero-section.has-slideshow .search-fields {
+  border-color: transparent;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* Caption bottom-left, dots + pause bottom-right */
+.hero-slide-controls {
+  position: absolute;
+  right: 7%;
+  bottom: 24px;
+  left: 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  color: #ffffff;
+  text-align: left;
+}
+
+.hero-slide-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+.hero-slide-caption strong {
+  font-size: 15px;
+}
+
+.hero-slide-caption span {
+  opacity: 0.85;
+}
+
+.hero-slide-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hero-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.hero-dot:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.hero-dot.is-active {
+  width: 24px;
+  background: #ffffff;
+}
+
+.hero-pause {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+}
+
+.hero-pause:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.hero-dot:focus-visible,
+.hero-pause:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide img {
+    transition: none;
+  }
+
+  .hero-slide img {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero-section.has-slideshow {
+    min-height: 0;
+    padding: 56px 20px 96px;
+  }
+
+  .hero-slide-controls {
+    right: 20px;
+    left: 20px;
+    bottom: 18px;
+  }
+
+  .hero-slide-caption span {
+    display: none;
+  }
+}
+
+/* ==========================================
    ADMIN DASHBOARD (refreshed layout)
    Overrides the older admin rules above.
 ========================================== */
