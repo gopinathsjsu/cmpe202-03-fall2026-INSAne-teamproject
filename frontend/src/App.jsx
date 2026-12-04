@@ -11,6 +11,7 @@ import {
 // COMPONENTS
 // ==========================================
 import Navbar from "./components/Navbar";
+import ChatPopup from "./components/ChatPopup";
 
 // ==========================================
 // PUBLIC PAGES
@@ -32,6 +33,7 @@ import Wishlist from "./pages/Wishlist";
 // ==========================================
 import Messages from "./pages/Messages";
 import SupportInbox from "./pages/SupportInbox";
+
 // ==========================================
 // HOST PAGES
 // ==========================================
@@ -216,7 +218,9 @@ export default function App() {
   return (
     <BrowserRouter>
 
-      {/* NAVIGATION BAR */}
+      {/* ==================================
+          NAVIGATION BAR
+      ================================== */}
       <Navbar user={user} />
 
       <Routes>
@@ -264,7 +268,7 @@ export default function App() {
         />
 
         {/* ==================================
-            ACCOUNT (any signed-in user)
+            ACCOUNT (ANY SIGNED-IN USER)
         ================================== */}
 
         <Route
@@ -273,7 +277,10 @@ export default function App() {
             user ? (
               <Account user={user} />
             ) : (
-              <Navigate to="/login" replace />
+              <Navigate
+                to="/login"
+                replace
+              />
             )
           }
         />
@@ -293,7 +300,10 @@ export default function App() {
                 replace
               />
             ) : (
-              <Navigate to="/login" replace />
+              <Navigate
+                to="/login"
+                replace
+              />
             )
           }
         />
@@ -455,14 +465,15 @@ export default function App() {
           }
         />
 
-      {/* ==================================
-        HOST / ADMIN SUPPORT MESSAGING
+        {/* ==================================
+            HOST / ADMIN SUPPORT MESSAGING
         ================================== */}
 
-      <Route
-        path="/support"
+        <Route
+          path="/support"
           element={
-            user?.role === "host" || user?.role === "admin" ? (
+            user?.role === "host" ||
+            user?.role === "admin" ? (
               <SupportInbox />
             ) : (
               <Navigate
@@ -475,20 +486,50 @@ export default function App() {
               />
             )
           }
-      />
+        />
 
         {/* ==================================
-             UNKNOWN ROUTES
+            UNKNOWN ROUTES
         ================================== */}
 
         <Route
           path="*"
           element={
-            <Navigate to="/" replace />
+            <Navigate
+              to="/"
+              replace
+            />
           }
         />
 
       </Routes>
+
+      {/* ==========================================
+          FLOATING CHAT POPUP
+      ==========================================
+
+          Show the floating chat widget to
+          signed-in customers and hosts.
+
+          ChatPopup is outside Routes so it
+          remains available on every page.
+
+          ChatPopup is inside BrowserRouter
+          so it can navigate to /messages.
+
+          Unread conversations are refreshed
+          every 5 seconds by ChatPopup.
+
+          Admin support messaging remains
+          separate in SupportInbox.
+
+      ========================================== */}
+
+      {(user?.role === "customer" ||
+        user?.role === "host") && (
+        <ChatPopup key={user.id} />
+      )}
+
     </BrowserRouter>
   );
 }
