@@ -823,9 +823,9 @@ export default function PropertyDetails() {
                 alignItems: "center",
                 justifyContent: "center",
                 minHeight: "240px",
-                background: "#f5f5f5",
+                background: "var(--surface-muted)",
                 borderRadius: "12px",
-                color: "#777",
+                color: "var(--text-muted)",
               }}
             >
               Property image coming soon
@@ -951,7 +951,7 @@ export default function PropertyDetails() {
                 className="empty-reviews"
                 style={{
                   padding: "18px",
-                  border: "1px solid #ddd",
+                  border: "1px solid var(--border)",
                   borderRadius: "12px",
                 }}
               >
@@ -970,7 +970,7 @@ export default function PropertyDetails() {
                   className="reviews-overview"
                   style={{
                     padding: "16px",
-                    border: "1px solid #ddd",
+                    border: "1px solid var(--border)",
                     borderRadius: "12px",
                     marginBottom: "20px",
                   }}
@@ -1019,7 +1019,7 @@ export default function PropertyDetails() {
                       key={review.id}
                       className="guest-review-card"
                       style={{
-                        border: "1px solid #ddd",
+                        border: "1px solid var(--border)",
                         borderRadius: "12px",
                         padding: "18px",
                       }}
@@ -1073,7 +1073,7 @@ export default function PropertyDetails() {
 
                       <small
                         style={{
-                          color: "#666",
+                          color: "var(--text-muted)",
                         }}
                       >
                         Review from a completed
@@ -1332,9 +1332,9 @@ export default function PropertyDetails() {
                     marginTop: "16px",
                     marginBottom: "16px",
                     borderRadius: "12px",
-                    backgroundColor: "#f0fff4",
-                    border: "1px solid #86efac",
-                    color: "#166534",
+                    backgroundColor: "var(--success-bg)",
+                    border: "1px solid var(--success-border)",
+                    color: "var(--success-text)",
                     textAlign: "center",
                   }}
                 >
@@ -1417,7 +1417,7 @@ export default function PropertyDetails() {
                 style={{
                   marginTop: "20px",
                   paddingTop: "18px",
-                  borderTop: "1px solid #ddd",
+                  borderTop: "1px solid var(--border)",
                 }}
               >
                 <button
@@ -1444,7 +1444,7 @@ export default function PropertyDetails() {
                   style={{
                     marginTop: "10px",
                     fontSize: "13px",
-                    color: "#666",
+                    color: "var(--text-muted)",
                     textAlign: "center",
                   }}
                 >
