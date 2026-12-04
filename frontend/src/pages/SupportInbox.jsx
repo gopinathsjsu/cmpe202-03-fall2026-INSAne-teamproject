@@ -111,9 +111,16 @@ export default function SupportInbox() {
   // ==========================================
   // AUTOMATICALLY REFRESH UNREAD MESSAGES
   // ==========================================
-  useEffect(() => {
-    // Load the inbox when the page opens.
-    loadInbox();
+    useEffect(() => {
+    // Schedule the initial inbox fetch.
+    // Avoid triggering state updates synchronously
+    // within the effect body.
+    const initialRefresh = window.setTimeout(() => {
+      loadInbox();
+    }, 0);
+    window.clearTimeout(initialRefresh);
+  // Keep your existing 5-second interval,
+  // visibility listener, and other code
 
     // Refresh unread counts every 5 seconds.
     const intervalId = window.setInterval(() => {

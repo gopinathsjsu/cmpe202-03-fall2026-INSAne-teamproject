@@ -221,7 +221,6 @@ export default function Messages() {
 
   // Track the selected conversation.
   const selectedIdRef = useRef(selectedId);
-  selectedIdRef.current = selectedId;
 
   // Prevent overlapping polling requests.
   const inboxPollingRef = useRef(false);
@@ -384,6 +383,7 @@ export default function Messages() {
   // HANDLE CONVERSATION SELECTION
   // ==========================================
   useEffect(() => {
+    selectedIdRef.current = selectedId;
     if (!selectedId) {
       setActiveConversation(null);
       setMessages([]);
@@ -618,7 +618,10 @@ export default function Messages() {
   // ==========================================
   // CHANGE CONVERSATION
   // ==========================================
-  function selectConversation(id, messageId = null) {
+    function selectConversation(id, messageId = null) {
+    // Update the selected conversation reference.
+    selectedIdRef.current = String(id);
+
     setTargetMessageId(messageId);
 
     if (String(id) === String(selectedId)) {
@@ -628,7 +631,6 @@ export default function Messages() {
     setDraft("");
     setSendError("");
 
-    // Replace instead of pushing a history entry.
     setSearchParams(
       { conversation: String(id) },
       { replace: true }
