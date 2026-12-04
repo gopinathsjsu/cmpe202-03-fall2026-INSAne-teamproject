@@ -136,3 +136,20 @@ describe("validateListingForm", () => {
     );
   });
 });
+
+describe("listings outside the US", () => {
+  test("a Japanese listing needs no state or ZIP", () => {
+    const form = { ...completeForm(), city: "Kyoto", state: "", zipCode: "", country: "JP" };
+
+    assert.equal(validateListingForm(form), "");
+
+    const payload = formToPayload(form);
+    assert.equal(payload.country, "JP");
+    assert.equal(payload.state, null);
+  });
+
+  test("older rows without a country load as US", () => {
+    assert.equal(listingToForm(row).country, "US");
+    assert.equal(listingToForm({ ...row, country: "FR" }).country, "FR");
+  });
+});

@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
+import { Star } from "lucide-react";
 
 import WishlistButton from "./WishlistButton";
-import BookedTodayBadge from "./BookedTodayBadge";
 import { getCostRating } from "../utils/costRating";
+import { formatLocation } from "../utils/address";
 
 // ==========================================
 // HELPER: FORMAT PRICE
@@ -40,6 +41,32 @@ function formatAmenities(amenities) {
 }
 
 // ==========================================
+// HELPER: FORMAT CUSTOMER RATING
+// ==========================================
+function getPropertyRating(property) {
+  const reviewCount = Number(property.review_count) || 0;
+  const averageRating = Number(property.average_rating);
+
+  if (
+    reviewCount <= 0 ||
+    property.average_rating == null ||
+    !Number.isFinite(averageRating)
+  ) {
+    return {
+      hasReviews: false,
+      average: null,
+      count: 0,
+    };
+  }
+
+  return {
+    hasReviews: true,
+    average: averageRating.toFixed(1),
+    count: reviewCount,
+  };
+}
+
+// ==========================================
 // PROPERTY CARD
 // ==========================================
 export default function PropertyCard({ property }) {
@@ -50,11 +77,12 @@ export default function PropertyCard({ property }) {
 
   const propertyUrl = `/properties/${property.id}`;
   const costRating = getCostRating(property.price_per_night);
+  const rating = getPropertyRating(property);
 
   return (
     <article className="property-card">
 
-      {/* SAVE TO WISHLIST (sits over the photo) */}
+      {/* SAVE TO WISHLIST */}
       <WishlistButton property={property} />
 
       {/* PROPERTY IMAGE */}
@@ -89,7 +117,7 @@ export default function PropertyCard({ property }) {
       {/* PROPERTY INFORMATION */}
       <div className="property-details">
 
-        {/* PROPERTY NAME - MAIN HEADING */}
+        {/* PROPERTY NAME */}
         <div className="property-title-row">
           <h3 className="property-title">
             {property.title}
@@ -98,10 +126,53 @@ export default function PropertyCard({ property }) {
 
         {/* CITY AND STATE - SECONDARY TEXT */}
         <p className="property-name">
-          {property.city}, {property.state}
+          {formatLocation(property)}
         </p>
 
-        {/* COST RATING ($ / $$ / $$$) */}
+        {/* CUSTOMER REVIEWS AND STAR RATING */}
+        <div
+          className="property-review-rating"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            margin: "8px 0",
+            fontSize: "14px",
+          }}
+        >
+          {rating.hasReviews ? (
+            <>
+              <Star
+                size={16}
+                fill="#f5b301"
+                color="#f5b301"
+                aria-hidden="true"
+              />
+
+              <strong>
+                {rating.average}
+              </strong>
+
+              <span style={{ color: "#666" }}>
+                ({rating.count}{" "}
+                {rating.count === 1
+                  ? "review"
+                  : "reviews"})
+              </span>
+            </>
+          ) : (
+            <span
+              style={{
+                color: "#777",
+                fontSize: "13px",
+              }}
+            >
+              New · No reviews yet
+            </span>
+          )}
+        </div>
+
+        {/* COST RATING */}
         {costRating && (
           <p className="cost-rating">
             <span
@@ -114,9 +185,6 @@ export default function PropertyCard({ property }) {
             {costRating.label}
           </p>
         )}
-
-        {/* BOOKINGS MADE TODAY */}
-        <BookedTodayBadge count={property.booked_today} />
 
         {/* DISTANCE FROM ADDRESS SEARCH */}
         {Number.isFinite(Number(property.distance_miles)) &&

@@ -321,3 +321,47 @@ describe("geocodeAddress without a Google key", () => {
     assert.equal(await geocodeAddress(SJSU), null);
   });
 });
+
+describe("geocodeAddress outside the US", () => {
+  const KYOTO = {
+    address: "Kiyomizu-dera",
+    city: "Kyoto",
+    state: null,
+    zipCode: null,
+    country: "jp",
+  };
+
+  test("limits Google results to the listing's country", async () => {
+    fetchMock = mockFetch(() => googleOk(34.99, 135.78));
+
+    const result = await geocodeAddress(KYOTO);
+
+    const url = new URL(fetchMock.calls[0].url);
+    assert.equal(url.searchParams.get("components"), "country:JP");
+    assert.equal(url.searchParams.get("address"), "Kiyomizu-dera, Kyoto");
+    assert.deepEqual(result, { latitude: 34.99, longitude: 135.78 });
+  });
+
+  test("limits OpenStreetMap results to the listing's country", async () => {
+    restoreEnv();
+    restoreEnv = setEnv({ GOOGLE_MAPS_SERVER_KEY: undefined });
+    fetchMock = mockFetch(() => nominatimOk(34.99, 135.78));
+
+    await geocodeAddress(KYOTO);
+
+    const url = new URL(fetchMock.calls[0].url);
+    assert.equal(url.hostname, NOMINATIM_HOST);
+    assert.equal(url.searchParams.get("countrycodes"), "jp");
+  });
+
+  test("falls back to the US for a missing or invalid country", async () => {
+    fetchMock = mockFetch(() => googleOk(37.33, -121.88));
+
+    await geocodeAddress({ ...SJSU, country: "USA" });
+
+    assert.equal(
+      new URL(fetchMock.calls[0].url).searchParams.get("components"),
+      "country:US"
+    );
+  });
+});

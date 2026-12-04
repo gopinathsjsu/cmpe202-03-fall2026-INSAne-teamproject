@@ -26,6 +26,7 @@ const MIGRATIONS = [
   "create_support_messaging.sql",
   "create_wishlists.sql",
   "create_property_nearby_places.sql",
+  "add_property_country.sql",
 ];
 
 // Applied by hand before this runner existed. If a database already has

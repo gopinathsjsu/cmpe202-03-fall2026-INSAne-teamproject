@@ -9,6 +9,7 @@ const PROPERTY = {
   city: "Austin",
   state: "TX",
   zip_code: "78701",
+  country: "US",
 };
 
 let geocodeResult;
@@ -65,6 +66,7 @@ describe("updatePropertyLocation", () => {
       city: "Austin",
       state: "TX",
       zipCode: "78701",
+      country: "US",
     });
   });
 
@@ -83,6 +85,7 @@ describe("updatePropertyLocation", () => {
       "Austin",
       "TX",
       "78701",
+      "US",
     ]);
   });
 

@@ -31,7 +31,7 @@ async function main() {
   }
 
   const result = await pool.query(
-    `SELECT id, title, address, city, state, zip_code
+    `SELECT id, title, address, city, state, zip_code, country
      FROM properties
      WHERE latitude IS NULL
      ORDER BY id`

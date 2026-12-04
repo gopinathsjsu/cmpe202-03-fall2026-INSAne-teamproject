@@ -1,6 +1,7 @@
 // ==========================================
 // DEMO LISTING DATA
-// US vacation rentals for the demo database.
+// Vacation rentals for the demo database: the US
+// plus a dozen stays around the world.
 // Addresses are public downtown locations, so the
 // Google and OpenStreetMap geocoders can find them.
 // ==========================================
@@ -25,6 +26,18 @@ const PHOTO_IDS = {
   "Brooklyn Brownstone Room": "1638454795595-0a0abf68614d",
   "Miami Beach Penthouse": "1776363116182-51694a04a1d5",
   "French Quarter Courtyard Suite": "1603072845032-7b5bd641a82a",
+  "Higashiyama Machiya": "1723698634159-849048be3cf3",
+  "Le Marais Apartment": "1761593704149-a115ce05c575",
+  "Oia Cave House": "1637256978569-33924dd9512d",
+  "Ubud Jungle Villa": "1692736933760-8a8a9b8c1b6f",
+  "Bo-Kaap Townhouse": "1626894169601-482d26b23f35",
+  "Medina Riad": "1758621664490-d144666a1488",
+  "Reykjavik Old Town Flat": "1608468716860-5566b7671ea3",
+  "The Rocks Harbour Apartment": "1513343987712-5da15ea2a9bb",
+  "Lakeside Queenstown Cabin": "1714142744624-4667e4e284ec",
+  "San Blas Casita": "1771259859483-cb3c6f644eb2",
+  "Roma Norte Loft": "1775264049145-4506ce3d17e6",
+  "Alfama Terrace Flat": "1616862890964-fd20e9dd106d",
 };
 
 const photoUrl = (id) =>
@@ -179,7 +192,167 @@ const LISTINGS = [
   },
 ];
 
-const DEMO_LISTINGS = LISTINGS.map((listing) => ({
+// Around the world. Prices are in US dollars like
+// every other listing.
+const WORLD_LISTINGS = [
+  {
+    title: "Higashiyama Machiya",
+    description: "Restored wooden townhouse on the stone lanes below Kiyomizu-dera, with tatami rooms and a small garden.",
+    address: "Ninenzaka, Higashiyama Ward",
+    city: "Kyoto",
+    state: "Kyoto",
+    zipCode: "605-0826",
+    country: "JP",
+    price: 210,
+    guests: 4,
+    bedrooms: 2,
+    amenities: ["WiFi", "Garden", "Kitchen"],
+  },
+  {
+    title: "Le Marais Apartment",
+    description: "Sunny apartment with tall windows next to the Place des Vosges, close to cafés, galleries and the Seine.",
+    address: "Place des Vosges",
+    city: "Paris",
+    state: "Île-de-France",
+    zipCode: "75004",
+    country: "FR",
+    price: 240,
+    guests: 2,
+    bedrooms: 1,
+    amenities: ["WiFi", "Kitchen", "Workspace"],
+  },
+  {
+    title: "Oia Cave House",
+    description: "Whitewashed cave house carved into the caldera cliff, with a terrace facing the famous Oia sunset.",
+    address: "Oia",
+    city: "Oia",
+    state: "South Aegean",
+    zipCode: "84702",
+    country: "GR",
+    price: 320,
+    guests: 2,
+    bedrooms: 1,
+    amenities: ["Sea view", "WiFi", "Air conditioning"],
+  },
+  {
+    title: "Ubud Jungle Villa",
+    description: "Private pool villa surrounded by rice terraces and jungle, a short walk from the Ubud Monkey Forest.",
+    address: "Jalan Monkey Forest",
+    city: "Ubud",
+    state: "Bali",
+    zipCode: "80571",
+    country: "ID",
+    price: 160,
+    guests: 4,
+    bedrooms: 2,
+    amenities: ["Pool", "WiFi", "Air conditioning"],
+  },
+  {
+    title: "Bo-Kaap Townhouse",
+    description: "Colorful townhouse in the historic Bo-Kaap with views of Table Mountain and an easy walk to the city center.",
+    address: "Wale Street, Bo-Kaap",
+    city: "Cape Town",
+    state: "Western Cape",
+    zipCode: "8001",
+    country: "ZA",
+    price: 130,
+    guests: 4,
+    bedrooms: 2,
+    amenities: ["WiFi", "Kitchen", "Mountain view"],
+  },
+  {
+    title: "Medina Riad",
+    description: "Traditional riad with a tiled courtyard and plunge pool, tucked away minutes from Jemaa el-Fnaa square.",
+    address: "Jemaa el-Fnaa",
+    city: "Marrakesh",
+    state: "Marrakesh-Safi",
+    zipCode: "40000",
+    country: "MA",
+    price: 150,
+    guests: 6,
+    bedrooms: 3,
+    amenities: ["Pool", "Courtyard", "WiFi"],
+  },
+  {
+    title: "Reykjavik Old Town Flat",
+    description: "Cozy flat near Hallgrímskirkja, a good base for the Golden Circle and Northern Lights tours.",
+    address: "Hallgrímstorg 1",
+    city: "Reykjavík",
+    zipCode: "101",
+    country: "IS",
+    price: 190,
+    guests: 3,
+    bedrooms: 1,
+    amenities: ["WiFi", "Heating", "Kitchen"],
+  },
+  {
+    title: "The Rocks Harbour Apartment",
+    description: "Apartment in historic The Rocks with harbour views, between the Opera House and the Harbour Bridge.",
+    address: "George Street, The Rocks",
+    city: "Sydney",
+    state: "NSW",
+    zipCode: "2000",
+    country: "AU",
+    price: 260,
+    guests: 4,
+    bedrooms: 2,
+    amenities: ["Harbour view", "WiFi", "Air conditioning"],
+  },
+  {
+    title: "Lakeside Queenstown Cabin",
+    description: "Timber cabin by Lake Wakatipu with mountain views, close to the gondola and ski fields.",
+    address: "Marine Parade",
+    city: "Queenstown",
+    state: "Otago",
+    zipCode: "9300",
+    country: "NZ",
+    price: 220,
+    guests: 4,
+    bedrooms: 2,
+    amenities: ["Fireplace", "Lake view", "WiFi"],
+  },
+  {
+    title: "San Blas Casita",
+    description: "Small adobe house in the artists' quarter of San Blas, steps from the Plaza de Armas and Machu Picchu tours.",
+    address: "Plazoleta San Blas",
+    city: "Cusco",
+    state: "Cusco",
+    zipCode: "08003",
+    country: "PE",
+    price: 85,
+    guests: 2,
+    bedrooms: 1,
+    amenities: ["WiFi", "Heating", "Kitchen"],
+  },
+  {
+    title: "Roma Norte Loft",
+    description: "Leafy loft on a quiet plaza in Roma Norte, surrounded by taquerías, coffee shops and galleries.",
+    address: "Plaza Río de Janeiro, Roma Norte",
+    city: "Mexico City",
+    state: "CDMX",
+    zipCode: "06700",
+    country: "MX",
+    price: 110,
+    guests: 3,
+    bedrooms: 1,
+    amenities: ["WiFi", "Workspace", "Kitchen"],
+  },
+  {
+    title: "Alfama Terrace Flat",
+    description: "Tiled flat with a rooftop terrace over the Tagus river, in Lisbon's oldest neighborhood near the 28 tram.",
+    address: "Largo das Portas do Sol",
+    city: "Lisbon",
+    state: "Lisboa",
+    zipCode: "1100-411",
+    country: "PT",
+    price: 145,
+    guests: 3,
+    bedrooms: 1,
+    amenities: ["Terrace", "River view", "WiFi"],
+  },
+];
+
+const DEMO_LISTINGS = [...LISTINGS, ...WORLD_LISTINGS].map((listing) => ({
   ...listing,
   imageUrl: photoUrl(PHOTO_IDS[listing.title]),
 }));
@@ -196,7 +369,17 @@ function validateListing(listing) {
     }
   }
 
-  if (!/^[A-Z]{2}$/.test(listing?.state || "")) {
+  // The same address rules as the API: US listings
+  // need a state code and a 5-digit ZIP; elsewhere
+  // both are optional.
+  const country = listing?.country ?? "US";
+  const unitedStates = country === "US";
+
+  if (!/^[A-Z]{2}$/.test(country)) {
+    problems.push(`${label}: country must be a 2-letter code`);
+  }
+
+  if (unitedStates && !/^[A-Z]{2}$/.test(listing?.state || "")) {
     problems.push(`${label}: state must be a 2-letter code`);
   }
 
@@ -204,8 +387,16 @@ function validateListing(listing) {
     problems.push(`${label}: imageUrl must be an https link`);
   }
 
-  if (!/^\d{5}$/.test(listing?.zipCode || "")) {
+  if (unitedStates && !/^\d{5}$/.test(listing?.zipCode || "")) {
     problems.push(`${label}: zipCode must be 5 digits`);
+  }
+
+  if (
+    !unitedStates &&
+    listing?.zipCode &&
+    !/^[A-Za-z0-9][A-Za-z0-9 -]{0,8}[A-Za-z0-9]$/.test(listing.zipCode)
+  ) {
+    problems.push(`${label}: postal code must be 2 to 10 letters, digits, spaces, or dashes`);
   }
 
   if (!Number.isFinite(listing?.price) || listing.price <= 0) {

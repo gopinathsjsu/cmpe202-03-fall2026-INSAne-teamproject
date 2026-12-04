@@ -1,14 +1,71 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search, X } from "lucide-react";
 
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
-import { SORT_OPTIONS, sortProperties } from "../utils/sortProperties";
+
+import { filterByName } from "../utils/filterByName";
+import {
+  SORT_OPTIONS,
+  sortProperties,
+} from "../utils/sortProperties";
 import { getBackendProperties } from "../services/backendProperties";
 
+// ==========================================
+// CONFIGURATION
+// ==========================================
 const RADIUS_OPTIONS_MILES = [5, 10, 25, 50, 100];
 const DEFAULT_RADIUS_MILES = 25;
+
+const HIGHEST_RATED_SORT = "highest-rated";
+
+// Preserve existing sorting options and
+// add Highest Rated only if not already present.
+const ALL_SORT_OPTIONS = [
+  ...SORT_OPTIONS.filter(
+    (option) => option.value !== HIGHEST_RATED_SORT
+  ),
+  {
+    value: HIGHEST_RATED_SORT,
+    label: "Highest Rated",
+  },
+];
+
+// ==========================================
+// HELPER: SORT BY HIGHEST CUSTOMER RATING
+// ==========================================
+function sortByHighestRating(properties) {
+  return [...properties].sort((a, b) => {
+    const aCount = Number(a.review_count) || 0;
+    const bCount = Number(b.review_count) || 0;
+
+    const aRating =
+      aCount > 0 &&
+      a.average_rating != null &&
+      Number.isFinite(Number(a.average_rating))
+        ? Number(a.average_rating)
+        : -1;
+
+    const bRating =
+      bCount > 0 &&
+      b.average_rating != null &&
+      Number.isFinite(Number(b.average_rating))
+        ? Number(b.average_rating)
+        : -1;
+
+    if (aRating !== bRating) {
+      return bRating - aRating;
+    }
+
+    if (aCount !== bCount) {
+      return bCount - aCount;
+    }
+
+    return 0;
+  });
+}
 
 // ==========================================
 // HELPER: GET TODAY'S DATE
@@ -36,9 +93,50 @@ function calculateNights(checkIn, checkOut) {
 }
 
 // ==========================================
+// HELPER: PROPERTY WITHIN MAP BOUNDS
+// ==========================================
+// Handles normal bounds and bounds crossing
+// the international date line.
+function propertyIsInBounds(property, bounds) {
+  if (!bounds) return true;
+
+  if (
+    property.latitude == null ||
+    property.longitude == null
+  ) {
+    return false;
+  }
+
+  const latitude = Number(property.latitude);
+  const longitude = Number(property.longitude);
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return false;
+  }
+
+  const matchesLatitude =
+    latitude >= bounds.south &&
+    latitude <= bounds.north;
+
+  const matchesLongitude =
+    bounds.west <= bounds.east
+      ? longitude >= bounds.west &&
+        longitude <= bounds.east
+      : longitude >= bounds.west ||
+        longitude <= bounds.east;
+
+  return matchesLatitude && matchesLongitude;
+}
+
+// ==========================================
 // HOMEPAGE
 // ==========================================
 export default function Home() {
+  const navigate = useNavigate();
+
   // ==========================================
   // PROPERTY STATES
   // ==========================================
@@ -54,30 +152,47 @@ export default function Home() {
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(1);
 
-  const [appliedFilters, setAppliedFilters] = useState(null);
+  const [appliedFilters, setAppliedFilters] =
+    useState(null);
+
   const [sortBy, setSortBy] = useState("default");
   const [error, setError] = useState("");
 
   // ==========================================
-  // GOOGLE ADDRESS SEARCH STATES
+  // SEARCH BY PROPERTY NAME
   // ==========================================
-  const navigate = useNavigate();
+  const [nameQuery, setNameQuery] = useState("");
 
-  // Set when a Google suggestion is chosen;
-  // cleared when the location text is edited.
-  const [selectedPlace, setSelectedPlace] = useState(null);
+  const nameSearching =
+    nameQuery.trim().length > 0;
+
+  // ==========================================
+  // GOOGLE ADDRESS SEARCH
+  // ==========================================
+  const [selectedPlace, setSelectedPlace] =
+    useState(null);
+
   const [radiusMiles, setRadiusMiles] = useState(
     DEFAULT_RADIUS_MILES
   );
 
-  const [nearbyProperties, setNearbyProperties] = useState([]);
-  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyProperties, setNearbyProperties] =
+    useState([]);
+
+  const [nearbyLoading, setNearbyLoading] =
+    useState(false);
+
   const [nearbyError, setNearbyError] = useState("");
 
   const searchPlace = appliedFilters?.place || null;
 
   // ==========================================
-  // LOAD APPROVED PROPERTIES FROM POSTGRESQL
+  // SEARCH THIS MAP AREA
+  // ==========================================
+  const [areaBounds, setAreaBounds] = useState(null);
+
+  // ==========================================
+  // LOAD APPROVED PROPERTIES
   // ==========================================
   useEffect(() => {
     let active = true;
@@ -95,7 +210,8 @@ export default function Home() {
       } catch (err) {
         if (active) {
           setLoadError(
-            err.message || "Failed to load properties."
+            err.message ||
+              "Failed to load properties."
           );
         }
       } finally {
@@ -113,7 +229,7 @@ export default function Home() {
   }, []);
 
   // ==========================================
-  // LOAD NEARBY PROPERTIES FOR ADDRESS SEARCH
+  // LOAD NEARBY PROPERTIES
   // ==========================================
   const searchLatitude = searchPlace?.latitude;
   const searchLongitude = searchPlace?.longitude;
@@ -145,7 +261,8 @@ export default function Home() {
       } catch (err) {
         if (active) {
           setNearbyError(
-            err.message || "Failed to search nearby properties."
+            err.message ||
+              "Failed to search nearby properties."
           );
         }
       } finally {
@@ -160,7 +277,11 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [searchLatitude, searchLongitude, radiusMiles]);
+  }, [
+    searchLatitude,
+    searchLongitude,
+    radiusMiles,
+  ]);
 
   // ==========================================
   // HANDLE LOCATION INPUT
@@ -168,10 +289,14 @@ export default function Home() {
   function handleLocationChange(event) {
     setLocation(event.target.value);
 
-    // Typing replaces the chosen address.
+    // Editing the address clears the
+    // selected Google Maps suggestion.
     setSelectedPlace(null);
   }
 
+  // ==========================================
+  // HANDLE GOOGLE PLACE SELECTION
+  // ==========================================
   function handlePlaceSelect(place) {
     setLocation(place.formattedAddress);
 
@@ -188,12 +313,55 @@ export default function Home() {
   }
 
   // ==========================================
-  // HANDLE SEARCH
+  // CLEAR MAP AREA SEARCH
+  // ==========================================
+  function clearAreaSearch() {
+    setAreaBounds(null);
+  }
+
+  // ==========================================
+  // SEARCH THIS AREA
+  // ==========================================
+  // PropertyMap calls this function when
+  // the customer clicks "Search this area".
+  //
+  // We save the selected map boundaries and
+  // filter our approved properties locally.
+  function handleSearchArea(bounds) {
+    if (!bounds) return;
+
+    const values = [
+      bounds.north,
+      bounds.south,
+      bounds.east,
+      bounds.west,
+    ];
+
+    if (!values.every(Number.isFinite)) {
+      return;
+    }
+
+    setAreaBounds(bounds);
+
+    // A map-area search replaces other
+    // location and name search results.
+    setAppliedFilters(null);
+    setSelectedPlace(null);
+    setNameQuery("");
+    setLocation("");
+    setError("");
+  }
+
+  // ==========================================
+  // HANDLE MAIN SEARCH
   // ==========================================
   function handleSearch(event) {
     event.preventDefault();
     setError("");
 
+    // ======================================
+    // VALIDATE BOOKING DATES
+    // ======================================
     if (checkIn || checkOut) {
       if (!checkIn || !checkOut) {
         setError(
@@ -202,10 +370,15 @@ export default function Home() {
         return;
       }
 
-      const nights = calculateNights(checkIn, checkOut);
+      const nights = calculateNights(
+        checkIn,
+        checkOut
+      );
 
       if (checkIn < getToday()) {
-        setError("Check-in cannot be in the past.");
+        setError(
+          "Check-in cannot be in the past."
+        );
         return;
       }
 
@@ -221,6 +394,9 @@ export default function Home() {
       }
     }
 
+    // ======================================
+    // VALIDATE GUEST COUNT
+    // ======================================
     const guestCount = Number(guests);
 
     if (
@@ -228,16 +404,24 @@ export default function Home() {
       guestCount < 1 ||
       guestCount > 20
     ) {
-      setError("Please enter between 1 and 20 guests.");
+      setError(
+        "Please enter between 1 and 20 guests."
+      );
       return;
     }
 
+    // Main search replaces name and area search.
+    clearAreaSearch();
+    setNameQuery("");
+
+    // ======================================
+    // APPLY SEARCH FILTERS
+    // ======================================
     setAppliedFilters({
-      // A chosen Google address searches by
-      // distance instead of matching text.
       location: selectedPlace
         ? ""
         : location.trim().toLowerCase(),
+
       place: selectedPlace,
       checkIn,
       checkOut,
@@ -246,64 +430,150 @@ export default function Home() {
   }
 
   // ==========================================
-  // RESET SEARCH
+  // RESET ALL SEARCH FILTERS
   // ==========================================
   function resetSearch() {
     setLocation("");
     setCheckIn("");
     setCheckOut("");
     setGuests(1);
+
     setAppliedFilters(null);
     setError("");
     setSelectedPlace(null);
+
     setNearbyProperties([]);
     setNearbyError("");
+
+    setNameQuery("");
+    clearAreaSearch();
   }
 
   // ==========================================
-  // FILTER PROPERTIES
+  // HANDLE PROPERTY NAME SEARCH
   // ==========================================
-  const sourceProperties = searchPlace
+  function handleNameSearch(event) {
+    const value = event.target.value;
+
+    setNameQuery(value);
+
+    // Name search takes priority over
+    // address and map-area searches.
+    if (value.trim()) {
+      setAreaBounds(null);
+    }
+  }
+
+  function clearNameSearch() {
+    setNameQuery("");
+  }
+
+  // ==========================================
+  // CHOOSE PROPERTY DATA SOURCE
+  // ==========================================
+  // Name search uses all approved properties.
+  // Map area search filters the same set.
+  // Google address search uses nearby results.
+  const sourceProperties = nameSearching
+    ? properties
+    : areaBounds
+    ? properties.filter((property) =>
+        propertyIsInBounds(property, areaBounds)
+      )
+    : searchPlace
     ? nearbyProperties
     : properties;
 
-  const isLoading = loading || (searchPlace && nearbyLoading);
+  // ==========================================
+  // LOADING AND ERROR STATES
+  // ==========================================
+  const isLoading =
+    loading ||
+    (!nameSearching &&
+      !areaBounds &&
+      Boolean(searchPlace) &&
+      nearbyLoading);
+
   const currentError =
-    loadError || (searchPlace ? nearbyError : "");
+    loadError ||
+    (!nameSearching &&
+    !areaBounds &&
+    searchPlace
+      ? nearbyError
+      : "");
 
-  const filteredProperties = sourceProperties.filter((property) => {
-    if (!appliedFilters) {
-      return true;
+  // ==========================================
+  // FILTER BY LOCATION AND GUEST COUNT
+  // ==========================================
+  const filteredProperties = sourceProperties.filter(
+    (property) => {
+      // Name search takes priority over
+      // the main search filters.
+      if (nameSearching) {
+        return true;
+      }
+
+      if (!appliedFilters) {
+        return true;
+      }
+
+      const locationText = [
+        property.title,
+        property.city,
+        property.state,
+        property.zip_code,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const matchesLocation =
+        !appliedFilters.location ||
+        locationText.includes(
+          appliedFilters.location
+        );
+
+      const matchesGuests =
+        Number(property.max_guests) >=
+        appliedFilters.guests;
+
+      // Dates are validated by the search form.
+      // PostgreSQL handles booking conflicts
+      // when a customer makes a reservation.
+      return matchesLocation && matchesGuests;
     }
-
-    const locationText = [
-      property.title,
-      property.city,
-      property.state,
-      property.zip_code,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-
-    const matchesLocation =
-      !appliedFilters.location ||
-      locationText.includes(appliedFilters.location);
-
-    const matchesGuests =
-      Number(property.max_guests) >= appliedFilters.guests;
-
-    // Dates are validated here.
-    // Overlapping reservations are prevented
-    // by PostgreSQL when a customer books.
-    return matchesLocation && matchesGuests;
-  });
-
-  const sortedProperties = sortProperties(
-    filteredProperties,
-    sortBy
   );
 
+  // ==========================================
+  // FILTER BY PROPERTY NAME
+  // ==========================================
+  const namedProperties = nameSearching
+    ? filterByName(
+        filteredProperties,
+        nameQuery
+      )
+    : filteredProperties;
+
+  // ==========================================
+  // SORT PROPERTIES
+  // ==========================================
+  // Preserve existing sorting functionality.
+  // Highest Rated uses review statistics.
+  const sortedProperties =
+    sortBy === HIGHEST_RATED_SORT
+      ? sortByHighestRating(namedProperties)
+      : sortProperties(namedProperties, sortBy);
+
+  // ==========================================
+  // MAP SEARCH AREA
+  // ==========================================
+  // Keep the map positioned on the user's
+  // selected area until another search begins.
+  const mapArea = areaBounds;
+
+  // ==========================================
+  // RENDER HOMEPAGE
+  // ==========================================
   return (
     <main className="rental-home">
 
@@ -324,7 +594,9 @@ export default function Home() {
           </p>
         </div>
 
-        {/* SEARCH BAR */}
+        {/* ==================================
+            MAIN SEARCH BAR
+        ================================== */}
         <form
           className="search-bar"
           onSubmit={handleSearch}
@@ -359,7 +631,9 @@ export default function Home() {
                 min={getToday()}
                 value={checkIn}
                 onChange={(event) =>
-                  setCheckIn(event.target.value)
+                  setCheckIn(
+                    event.target.value
+                  )
                 }
               />
             </div>
@@ -376,7 +650,9 @@ export default function Home() {
                 min={checkIn || getToday()}
                 value={checkOut}
                 onChange={(event) =>
-                  setCheckOut(event.target.value)
+                  setCheckOut(
+                    event.target.value
+                  )
                 }
               />
             </div>
@@ -394,7 +670,9 @@ export default function Home() {
                 max="20"
                 value={guests}
                 onChange={(event) =>
-                  setGuests(event.target.value)
+                  setGuests(
+                    event.target.value
+                  )
                 }
                 required
               />
@@ -420,7 +698,7 @@ export default function Home() {
             </p>
           )}
 
-          {/* CLEAR SEARCH */}
+          {/* CLEAR MAIN SEARCH */}
           {appliedFilters && (
             <button
               type="button"
@@ -430,7 +708,6 @@ export default function Home() {
               Clear Search
             </button>
           )}
-
         </form>
       </section>
 
@@ -442,57 +719,99 @@ export default function Home() {
         <div className="listings-heading">
           <div>
             <h2>
-              {appliedFilters
+              {nameSearching
+                ? "Stays matching your search"
+                : areaBounds
+                ? "Stays in this map area"
+                : appliedFilters
                 ? "Search Results"
                 : "Explore Amazing Stays"}
             </h2>
 
-            {searchPlace ? (
+            {/* NEARBY ADDRESS SEARCH */}
+            {searchPlace && !nameSearching && !areaBounds ? (
               <p className="nearby-search-summary">
-                <label htmlFor="radius">Within</label>{" "}
+                <label htmlFor="radius">
+                  Within
+                </label>{" "}
+
                 <select
                   id="radius"
                   value={radiusMiles}
                   onChange={(event) =>
-                    setRadiusMiles(Number(event.target.value))
+                    setRadiusMiles(
+                      Number(event.target.value)
+                    )
                   }
                 >
-                  {RADIUS_OPTIONS_MILES.map((miles) => (
-                    <option key={miles} value={miles}>
-                      {miles} miles
-                    </option>
-                  ))}
+                  {RADIUS_OPTIONS_MILES.map(
+                    (miles) => (
+                      <option
+                        key={miles}
+                        value={miles}
+                      >
+                        {miles} miles
+                      </option>
+                    )
+                  )}
                 </select>{" "}
+
                 of {searchPlace.label}
+              </p>
+            ) : areaBounds ? (
+              <p>
+                Showing approved listings within
+                the selected map area.
               </p>
             ) : (
               <p>
-                Browse verified, approved property listings.
+                Browse verified, approved
+                property listings.
               </p>
             )}
           </div>
 
+          {/* ==================================
+              SORT AND LISTING COUNT
+          ================================== */}
           {!isLoading && !currentError && (
             <div className="listing-tools">
-              <label htmlFor="sort-by" className="sort-label">
+
+              <label
+                htmlFor="sort-by"
+                className="sort-label"
+              >
                 Sort by
               </label>
+
               <select
                 id="sort-by"
                 className="sort-select"
                 value={sortBy}
-                onChange={(event) => setSortBy(event.target.value)}
+                onChange={(event) =>
+                  setSortBy(
+                    event.target.value
+                  )
+                }
               >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
+                {ALL_SORT_OPTIONS.map(
+                  (option) => (
+                    <option
+                      key={option.value}
+                      value={option.value}
+                    >
+                      {option.label}
+                    </option>
+                  )
+                )}
               </select>
 
-              <span className="listing-count">
-                {filteredProperties.length}{" "}
-                {filteredProperties.length === 1
+              <span
+                className="listing-count"
+                role="status"
+              >
+                {namedProperties.length}{" "}
+                {namedProperties.length === 1
                   ? "property"
                   : "properties"}
               </span>
@@ -500,38 +819,123 @@ export default function Home() {
           )}
         </div>
 
-        {/* LOADING STATE */}
+        {/* ==================================
+            SEARCH PROPERTIES BY NAME
+        ================================== */}
+        <div
+          className="property-name-search"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            margin: "16px 0",
+            maxWidth: "440px",
+          }}
+        >
+          <Search
+            size={18}
+            aria-hidden="true"
+          />
+
+          <input
+            id="propertyNameSearch"
+            type="search"
+            value={nameQuery}
+            onChange={handleNameSearch}
+            placeholder="Search by property name..."
+            aria-label="Search properties by name"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              padding: "10px",
+              border: "1px solid #ccc",
+              borderRadius: "8px",
+            }}
+          />
+
+          {nameQuery && (
+            <button
+              type="button"
+              onClick={clearNameSearch}
+              aria-label="Clear property name search"
+              title="Clear name search"
+            >
+              <X
+                size={18}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+        </div>
+
+        {/* CLEAR MAP AREA SEARCH */}
+        {areaBounds && (
+          <button
+            type="button"
+            className="reset-button"
+            onClick={clearAreaSearch}
+          >
+            Clear Map Area Search
+          </button>
+        )}
+
+        {/* ==================================
+            LOADING STATE
+        ================================== */}
         {isLoading ? (
           <div className="empty-results">
-            <h3>Loading properties...</h3>
-            <p>Finding stays for your next trip.</p>
-          </div>
-        ) : currentError ? (
+            <h3>
+              Loading properties...
+            </h3>
 
-          /* ERROR STATE */
-          <div className="empty-results">
-            <h3>Unable to load properties</h3>
-            <p role="alert">{currentError}</p>
             <p>
-              Please make sure the backend is running
-              on port 5001.
+              Finding stays for your next trip.
             </p>
           </div>
-        ) : filteredProperties.length === 0 ? (
 
-          /* EMPTY STATE */
+        ) : currentError ? (
+
+          /* ==================================
+              ERROR STATE
+          ================================== */
           <div className="empty-results">
-            <h3>No properties found</h3>
+            <h3>
+              Unable to load properties
+            </h3>
+
+            <p role="alert">
+              {currentError}
+            </p>
 
             <p>
-              {searchPlace
+              Please make sure the backend is
+              running on port 5001.
+            </p>
+          </div>
+
+        ) : namedProperties.length === 0 ? (
+
+          /* ==================================
+              EMPTY STATE
+          ================================== */
+          <div className="empty-results">
+            <h3>
+              No properties found
+            </h3>
+
+            <p>
+              {nameSearching
+                ? "Try a different property name."
+                : areaBounds
+                ? "Move the map and try searching another area."
+                : searchPlace
                 ? "Try a larger distance, another address, or adjust your guest count."
                 : appliedFilters
                 ? "Try another location or adjust your guest count."
                 : "No approved properties are available yet."}
             </p>
 
-            {appliedFilters && (
+            {(appliedFilters || areaBounds || nameSearching) && (
               <button
                 type="button"
                 className="primary-btn"
@@ -540,26 +944,51 @@ export default function Home() {
                 Clear Search
               </button>
             )}
-          </div>
-        ) : (
 
+            {/* Keep the map visible when an
+                area search returns no results. */}
+            {areaBounds && (
+              <PropertyMap
+                properties={[]}
+                area={mapArea}
+                onSearchArea={handleSearchArea}
+                onSelect={(property) =>
+                  navigate(
+                    `/properties/${property.id}`
+                  )
+                }
+              />
+            )}
+          </div>
+
+        ) : (
           <>
-            {/* RESULTS MAP */}
+            {/* ==================================
+                PROPERTY RESULTS MAP
+            ================================== */}
             <PropertyMap
               properties={sortedProperties}
+              area={mapArea}
+              onSearchArea={handleSearchArea}
               onSelect={(property) =>
-                navigate(`/properties/${property.id}`)
+                navigate(
+                  `/properties/${property.id}`
+                )
               }
             />
 
-            {/* REAL PROPERTY GRID */}
+            {/* ==================================
+                PROPERTY GRID
+            ================================== */}
             <div className="property-grid">
-              {sortedProperties.map((property) => (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                />
-              ))}
+              {sortedProperties.map(
+                (property) => (
+                  <PropertyCard
+                    key={property.id}
+                    property={property}
+                  />
+                )
+              )}
             </div>
           </>
         )}

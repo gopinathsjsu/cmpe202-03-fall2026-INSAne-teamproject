@@ -8,6 +8,8 @@ import {
   listingToForm,
   validateListingForm,
 } from "../utils/adminListingForm";
+import { addressLabels, isUnitedStates } from "../utils/address";
+import CountrySelect from "./CountrySelect";
 
 // ==========================================
 // ADMIN ADD / EDIT PROPERTY DIALOG
@@ -119,6 +121,11 @@ export default function AdminPropertyForm({
           </label>
 
           <label className="span-2">
+            Country
+            <CountrySelect value={form.country} onChange={update("country")} required />
+          </label>
+
+          <label className="span-2">
             Address or neighborhood
             <input value={form.address} onChange={update("address")} />
           </label>
@@ -129,17 +136,21 @@ export default function AdminPropertyForm({
           </label>
 
           <label>
-            State
-            <input value={form.state} onChange={update("state")} required />
+            {addressLabels(form.country).state}
+            <input
+              value={form.state}
+              onChange={update("state")}
+              required={isUnitedStates(form.country)}
+            />
           </label>
 
           <label>
-            ZIP code
+            {addressLabels(form.country).zipCode}
             <input
               value={form.zipCode}
               onChange={update("zipCode")}
-              inputMode="numeric"
-              maxLength={5}
+              inputMode={isUnitedStates(form.country) ? "numeric" : "text"}
+              maxLength={isUnitedStates(form.country) ? 5 : 10}
             />
           </label>
 

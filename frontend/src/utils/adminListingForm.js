@@ -5,6 +5,9 @@
 // build the request body the admin API expects.
 // ==========================================
 
+import { validateAddress } from "./address.js";
+import { DEFAULT_COUNTRY } from "./countries.js";
+
 export const PROPERTY_STATUSES = ["approved", "pending", "rejected"];
 
 export const STATUS_LABELS = {
@@ -26,6 +29,7 @@ export function emptyListingForm() {
     city: "",
     state: "",
     zipCode: "",
+    country: DEFAULT_COUNTRY,
     price: "",
     guests: "",
     bedrooms: "",
@@ -54,6 +58,7 @@ export function listingToForm(listing) {
     city: listing.city || "",
     state: listing.state || "",
     zipCode: listing.zip_code || "",
+    country: listing.country || DEFAULT_COUNTRY,
     price: listing.price_per_night ?? "",
     guests: listing.max_guests ?? "",
     bedrooms: listing.bedrooms ?? "",
@@ -80,8 +85,9 @@ export function formToPayload(form, { creating = false } = {}) {
     description: text(form.description) || null,
     address: text(form.address) || null,
     city: text(form.city),
-    state: text(form.state),
+    state: text(form.state) || null,
     zipCode: text(form.zipCode) || null,
+    country: text(form.country) || DEFAULT_COUNTRY,
     price: form.price === "" ? "" : Number(form.price),
     guests: form.guests === "" ? "" : Number(form.guests),
     bedrooms: form.bedrooms === "" ? "" : Number(form.bedrooms),
@@ -123,13 +129,8 @@ export function validateListingForm(form, { creating = false } = {}) {
   }
 
   if (!String(form.title).trim()) return "Enter a title.";
-  if (!String(form.city).trim() || !String(form.state).trim()) {
-    return "Enter the city and state.";
-  }
-
-  if (form.zipCode && !/^\d{5}$/.test(String(form.zipCode).trim())) {
-    return "ZIP code must be 5 digits.";
-  }
+  const addressError = validateAddress(form);
+  if (addressError) return addressError;
 
   const price = Number(form.price);
   if (form.price === "" || !Number.isFinite(price) || price < 0) {
