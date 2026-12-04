@@ -102,8 +102,8 @@ export default function PropertyCard({ property }) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "#f3f3f3",
-                color: "#777",
+                background: "var(--surface-muted)",
+                color: "var(--text-muted)",
                 padding: "20px",
                 textAlign: "center",
               }}
@@ -153,7 +153,7 @@ export default function PropertyCard({ property }) {
                 {rating.average}
               </strong>
 
-              <span style={{ color: "#666" }}>
+              <span style={{ color: "var(--text-muted)" }}>
                 ({rating.count}{" "}
                 {rating.count === 1
                   ? "review"
@@ -163,7 +163,7 @@ export default function PropertyCard({ property }) {
           ) : (
             <span
               style={{
-                color: "#777",
+                color: "var(--text-muted)",
                 fontSize: "13px",
               }}
             >

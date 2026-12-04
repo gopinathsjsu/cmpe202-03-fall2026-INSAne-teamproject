@@ -184,7 +184,7 @@ function ZipTable({ rows, periodDays }) {
 // ==========================================
 // OVERVIEW TAB
 // ==========================================
-function OverviewTab() {
+function OverviewTab({ refreshKey }) {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -204,7 +204,7 @@ function OverviewTab() {
     return () => {
       active = false;
     };
-  }, [days]);
+  }, [days, refreshKey]);
 
   const loading = !data || data.periodDays !== days;
   const s = data?.summary;
@@ -548,6 +548,9 @@ export default function AdminDashboard() {
   const [hosts, setHosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ error: "", message: "" });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
 
   const reload = useCallback(async () => {
     const [allProperties, hostList] = await Promise.all([
@@ -557,7 +560,39 @@ export default function AdminDashboard() {
 
     setProperties(allProperties);
     setHosts(hostList);
+    setUpdatedAt(new Date());
   }, []);
+
+  // Fetch the latest listings and analytics. Hosts can submit or
+  // edit listings while this page is open, so it must not rely on
+  // the data loaded when the page first opened.
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setRefreshKey((key) => key + 1);
+
+    try {
+      await reload();
+    } catch (err) {
+      setNotice({ error: err.message || "Failed to refresh.", message: "" });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reload]);
+
+  // Refresh when the admin comes back to this browser tab.
+  useEffect(() => {
+    function handleVisible() {
+      if (document.visibilityState === "visible") refresh();
+    }
+
+    document.addEventListener("visibilitychange", handleVisible);
+    window.addEventListener("focus", handleVisible);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisible);
+      window.removeEventListener("focus", handleVisible);
+    };
+  }, [refresh]);
 
   useEffect(() => {
     let active = true;
@@ -567,6 +602,7 @@ export default function AdminDashboard() {
         if (active) {
           setProperties(allProperties);
           setHosts(hostList);
+          setUpdatedAt(new Date());
         }
       })
       .catch((err) => active && setNotice({ error: err.message || "Failed to load properties.", message: "" }))
@@ -587,8 +623,29 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard">
-      <h1>Admin Dashboard</h1>
-      <p>Analytics, property management, and listing approvals.</p>
+      <div className="admin-page-head">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p>Analytics, property management, and listing approvals.</p>
+        </div>
+
+        <div className="admin-refresh">
+          {updatedAt && (
+            <span>
+              Updated{" "}
+              {updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+            </span>
+          )}
+          <button
+            type="button"
+            className="admin-secondary-btn"
+            onClick={refresh}
+            disabled={refreshing}
+          >
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
+      </div>
 
       <div className="admin-tabs" role="tablist" aria-label="Admin sections">
         {tabs.map((t) => (
@@ -601,6 +658,7 @@ export default function AdminDashboard() {
             onClick={() => {
               setTab(t.id);
               setNotice({ error: "", message: "" });
+              refresh();
             }}
           >
             {t.label}
@@ -611,7 +669,7 @@ export default function AdminDashboard() {
       {notice.error && <p className="error-message" role="alert">{notice.error}</p>}
       {notice.message && <p className="admin-success" role="status">{notice.message}</p>}
 
-      {tab === "overview" && <OverviewTab />}
+      {tab === "overview" && <OverviewTab refreshKey={refreshKey} />}
 
       {tab !== "overview" && loading && <p>Loading properties…</p>}
 
