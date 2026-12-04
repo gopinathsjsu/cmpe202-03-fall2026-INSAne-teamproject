@@ -25,7 +25,7 @@ An end-to-end vacation rental booking and management platform (similar to Airbnb
 
 | Name | GitHub | Component Owned | Areas of Contribution |
 |------|--------|-----------------|----------------------|
-| Alice Dao | [@alicemdao](https://github.com/alicemdao) | | |
+| Alice Dao | [@alicemdao](https://github.com/alicemdao) | Messaging and wishlists (bonus features), frontend UI | Guest to host messaging with message search, wishlists, "booked today" count, photo listings and gallery, redesigns of the listing page, admin dashboard, and host pages |
 | Suhail Tailor | [@Sptailor](https://github.com/Sptailor) | External APIs (Google Maps) | Address autocomplete, geocoding, location search by distance, and listing maps |
 | Ishita Prakash | | | working on the frontend & backend|
 | Navaneeth Puklath | [@NavaneethNairP](https://github.com/NavaneethNairP) | | |

@@ -7,6 +7,8 @@ import {
 
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import CountrySelect from "../components/CountrySelect";
+import PhotoListEditor from "../components/PhotoListEditor";
+import { MIN_PHOTOS, getListingPhotos } from "../utils/photos";
 import {
   addressLabels,
   isUnitedStates,
@@ -48,7 +50,7 @@ const initialForm = {
   guests: 1,
   bedrooms: 1,
   amenities: [],
-  image: "",
+  images: [],
   availableFrom: "",
   availableTo: "",
   checkInTime: "15:00",
@@ -121,7 +123,7 @@ function propertyToForm(property) {
     guests: property.max_guests ?? 1,
     bedrooms: property.bedrooms ?? 1,
     amenities: normalizeAmenities(property.amenities),
-    image: property.image_url || "",
+    images: getListingPhotos(property),
     availableFrom: formatDate(property.available_from),
     availableTo: formatDate(property.available_to),
     checkInTime: formatTime(
@@ -307,6 +309,14 @@ export default function EditListing({ user }) {
       return;
     }
 
+    if (form.images.length < MIN_PHOTOS) {
+      setError(
+        `Add at least ${MIN_PHOTOS} photos of your property (${form.images.length} added).`
+      );
+      document.getElementById("edit-image")?.focus();
+      return;
+    }
+
     // ======================================
     // VALIDATE AVAILABILITY
     // Older properties may have no schedule.
@@ -362,7 +372,7 @@ export default function EditListing({ user }) {
       bedrooms,
 
       amenities: form.amenities,
-      image: form.image.trim(),
+      images: form.images,
     };
 
     // Include a complete schedule only when
@@ -677,29 +687,17 @@ export default function EditListing({ user }) {
         </div>
 
         {/* IMAGE */}
-        <h2>Photos</h2>
+        <h2>Photos (at least {MIN_PHOTOS})</h2>
 
-        <label htmlFor="edit-image">
-          Property Image URL (optional)
-        </label>
-
-        <input
+        <PhotoListEditor
           id="edit-image"
-          name="image"
-          type="url"
-          value={form.image}
-          onChange={handleChange}
+          photos={form.images}
+          onChange={(images) =>
+            setForm((previous) => ({ ...previous, images }))
+          }
           disabled={saving}
-          placeholder="https://example.com/property.jpg"
+          min={MIN_PHOTOS}
         />
-
-        {form.image && (
-          <img
-            src={form.image}
-            alt="Property preview"
-            className="listing-image-preview"
-          />
-        )}
 
         {/* AVAILABILITY */}
         <h2>Availability and Check-in/out</h2>

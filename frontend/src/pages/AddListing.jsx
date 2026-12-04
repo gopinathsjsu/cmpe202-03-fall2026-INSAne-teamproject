@@ -1,8 +1,20 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import {
+  CalendarDays,
+  Check,
+  CircleDollarSign,
+  House,
+  Image as ImageIcon,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { createHostProperty } from "../services/hostProperties";
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import CountrySelect from "../components/CountrySelect";
+import PhotoListEditor from "../components/PhotoListEditor";
+import { MIN_PHOTOS } from "../utils/photos";
 import {
   addressLabels,
   isUnitedStates,
@@ -26,7 +38,7 @@ const initialForm = {
   guests: 1,
   bedrooms: 1,
   amenities: [],
-  image: "",
+  images: [],
   availableFrom: "",
   availableTo: "",
   checkInTime: "15:00",
@@ -164,6 +176,14 @@ export default function AddListing({ user }) {
       return;
     }
 
+    if (form.images.length < MIN_PHOTOS) {
+      setError(
+        `Add at least ${MIN_PHOTOS} photos of your property (${form.images.length} added).`
+      );
+      document.getElementById("image")?.focus();
+      return;
+    }
+
     // Ensure the availability window is valid.
     if (
       !form.availableFrom ||
@@ -210,7 +230,7 @@ export default function AddListing({ user }) {
       guests,
       bedrooms,
       amenities: form.amenities,
-      image: form.image.trim(),
+      images: form.images,
       availableFrom: form.availableFrom,
       availableTo: form.availableTo,
       checkInTime: form.checkInTime,
@@ -240,354 +260,408 @@ export default function AddListing({ user }) {
   const unitedStates = isUnitedStates(form.country);
   const labels = addressLabels(form.country);
 
+  const previewLocation = [form.city, form.state]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+
+  const previewPrice = Number(form.price);
+
   return (
-    <main className="add-listing-page">
+    <main className="host-page add-listing-page">
 
-      <Link to="/host" className="back-link">
-        ← Back to Host Dashboard
-      </Link>
-
-      <div className="listing-form-header">
-        <span className="eyebrow">
-          HOST MANAGEMENT
-        </span>
-
-        <h1>Add a New Property</h1>
-
-        <p>
-          Share your space with travelers on Insane Stays.
-        </p>
+      <div className="host-page-head">
+        <h1>Add a new listing</h1>
       </div>
 
       <form
-        className="listing-form"
+        className="listing-builder"
         onSubmit={handleSubmit}
       >
+        <div className="listing-builder-main">
 
-        <h2>Property Information</h2>
+          {/* ================= BASICS ================= */}
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-icon" aria-hidden="true">
+                <House size={18} />
+              </span>
+              <h2>Property Details</h2>
+            </div>
 
-        <label htmlFor="title">
-          Property Name
-        </label>
-
-        <input
-          id="title"
-          name="title"
-          value={form.title}
-          onChange={handleChange}
-          disabled={loading}
-          placeholder="e.g. Mountain View Retreat"
-          required
-        />
-
-        <label htmlFor="description">
-          Description
-        </label>
-
-        <textarea
-          id="description"
-          name="description"
-          value={form.description}
-          onChange={handleChange}
-          disabled={loading}
-          rows={5}
-          placeholder="What makes your property special?"
-          required
-        />
-
-        <label htmlFor="country">
-          Country
-        </label>
-
-        <CountrySelect
-          id="country"
-          name="country"
-          value={form.country}
-          onChange={handleChange}
-          disabled={loading}
-          required
-        />
-
-        <label htmlFor="address">
-          Street Address
-        </label>
-
-        <AddressAutocomplete
-          id="address"
-          name="address"
-          value={form.address}
-          onChange={handleChange}
-          onPlaceSelect={handleAddressSelect}
-          country={form.country}
-          disabled={loading}
-          required
-        />
-
-        <div className="listing-form-row">
-          <div>
-            <label htmlFor="city">City</label>
-
-            <input
-              id="city"
-              name="city"
-              value={form.city}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="state">{labels.state}</label>
-
-            <input
-              id="state"
-              name="state"
-              value={form.state}
-              onChange={handleChange}
-              disabled={loading}
-              required={unitedStates}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="zipCode">{labels.zipCode}</label>
-
-            <input
-              id="zipCode"
-              name="zipCode"
-              value={form.zipCode}
-              onChange={handleChange}
-              disabled={loading}
-              maxLength={unitedStates ? 5 : 10}
-              inputMode={unitedStates ? "numeric" : "text"}
-              required={unitedStates}
-            />
-          </div>
-        </div>
-
-        <label htmlFor="contactInfo">
-          Contact Information
-        </label>
-
-        <input
-          id="contactInfo"
-          name="contactInfo"
-          value={form.contactInfo}
-          onChange={handleChange}
-          disabled={loading}
-          placeholder="Host phone or email"
-          required
-        />
-
-        <div className="listing-form-row">
-          <div>
-            <label htmlFor="price">
-              Price per Night ($)
-            </label>
-
-            <input
-              id="price"
-              name="price"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={form.price}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="guests">
-              Maximum Guests
-            </label>
-
-            <input
-              id="guests"
-              name="guests"
-              type="number"
-              min="1"
-              step="1"
-              value={form.guests}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="bedrooms">
-              Bedrooms
-            </label>
-
-            <input
-              id="bedrooms"
-              name="bedrooms"
-              type="number"
-              min="1"
-              step="1"
-              value={form.bedrooms}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
-          </div>
-        </div>
-
-        <h2>Amenities</h2>
-
-        <div className="amenities-checkboxes">
-          {amenityOptions.map((amenity) => (
-            <label
-              key={amenity}
-              className="amenity-checkbox"
-            >
+            <div className="form-field">
+              <label htmlFor="title">Property name</label>
               <input
-                type="checkbox"
-                checked={form.amenities.includes(amenity)}
-                onChange={() => toggleAmenity(amenity)}
+                id="title"
+                name="title"
+                value={form.title}
+                onChange={handleChange}
                 disabled={loading}
+                placeholder="e.g. Mountain View Retreat"
+                required
               />
+            </div>
 
-              {amenity}
-            </label>
-          ))}
+            <div className="form-field">
+              <label htmlFor="description">Description</label>
+              <textarea
+                id="description"
+                name="description"
+                value={form.description}
+                onChange={handleChange}
+                disabled={loading}
+                rows={5}
+                placeholder="Describe the property, its layout, and key features"
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="contactInfo">Contact information</label>
+              <input
+                id="contactInfo"
+                name="contactInfo"
+                value={form.contactInfo}
+                onChange={handleChange}
+                disabled={loading}
+                placeholder="Host phone or email"
+                required
+              />
+            </div>
+          </section>
+
+          {/* ================= LOCATION ================= */}
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-icon" aria-hidden="true">
+                <MapPin size={18} />
+              </span>
+              <h2>Property Address</h2>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="country">Country</label>
+              <CountrySelect
+                id="country"
+                name="country"
+                value={form.country}
+                onChange={handleChange}
+                disabled={loading}
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="address">Street address</label>
+              <AddressAutocomplete
+                id="address"
+                name="address"
+                value={form.address}
+                onChange={handleChange}
+                onPlaceSelect={handleAddressSelect}
+                country={form.country}
+                disabled={loading}
+                required
+              />
+            </div>
+
+            <div className="form-grid form-grid-3">
+              <div className="form-field">
+                <label htmlFor="city">City</label>
+                <input
+                  id="city"
+                  name="city"
+                  value={form.city}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="state">{labels.state}</label>
+                <input
+                  id="state"
+                  name="state"
+                  value={form.state}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required={unitedStates}
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="zipCode">{labels.zipCode}</label>
+                <input
+                  id="zipCode"
+                  name="zipCode"
+                  value={form.zipCode}
+                  onChange={handleChange}
+                  disabled={loading}
+                  maxLength={unitedStates ? 5 : 10}
+                  inputMode={unitedStates ? "numeric" : "text"}
+                  required={unitedStates}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* ================= PRICE + CAPACITY ================= */}
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-icon" aria-hidden="true">
+                <CircleDollarSign size={18} />
+              </span>
+              <h2>Pricing &amp; Occupancy</h2>
+            </div>
+
+            <div className="form-grid form-grid-3">
+              <div className="form-field">
+                <label htmlFor="price">Price per night</label>
+                <div className="input-with-prefix">
+                  <span aria-hidden="true">$</span>
+                  <input
+                    id="price"
+                    name="price"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={form.price}
+                    onChange={handleChange}
+                    disabled={loading}
+                    placeholder="0"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="guests">Maximum guests</label>
+                <input
+                  id="guests"
+                  name="guests"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.guests}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="bedrooms">Bedrooms</label>
+                <input
+                  id="bedrooms"
+                  name="bedrooms"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.bedrooms}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* ================= AMENITIES ================= */}
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-icon" aria-hidden="true">
+                <Sparkles size={18} />
+              </span>
+              <h2>Amenities &amp; Features</h2>
+              <span className="form-card-hint">
+                {form.amenities.length} selected
+              </span>
+            </div>
+
+            <div className="amenity-chips" role="group" aria-label="Amenities">
+              {amenityOptions.map((amenity) => {
+                const selected = form.amenities.includes(amenity);
+
+                return (
+                  <label
+                    key={amenity}
+                    className={`amenity-chip${selected ? " is-selected" : ""}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => toggleAmenity(amenity)}
+                      disabled={loading}
+                    />
+                    {selected && <Check size={15} aria-hidden="true" />}
+                    {amenity}
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* ================= PHOTO ================= */}
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-icon" aria-hidden="true">
+                <ImageIcon size={18} />
+              </span>
+              <h2>Property Photos</h2>
+              <span className="form-card-hint">
+                {form.images.length} of {MIN_PHOTOS} required
+              </span>
+            </div>
+
+            <PhotoListEditor
+              id="image"
+              photos={form.images}
+              onChange={(images) =>
+                setForm((previous) => ({ ...previous, images }))
+              }
+              disabled={loading}
+              min={MIN_PHOTOS}
+            />
+          </section>
+
+          {/* ================= AVAILABILITY ================= */}
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-icon" aria-hidden="true">
+                <CalendarDays size={18} />
+              </span>
+              <h2>Availability &amp; Check-in</h2>
+            </div>
+
+            <p className="form-card-note">
+              Guests can only book stays that fall completely between these
+              dates. "Available until" is the last checkout date.
+            </p>
+
+            <div className="form-grid form-grid-2">
+              <div className="form-field">
+                <label htmlFor="availableFrom">Available from</label>
+                <input
+                  id="availableFrom"
+                  name="availableFrom"
+                  type="date"
+                  min={getToday()}
+                  value={form.availableFrom}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="availableTo">Available until</label>
+                <input
+                  id="availableTo"
+                  name="availableTo"
+                  type="date"
+                  min={form.availableFrom || getToday()}
+                  value={form.availableTo}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="checkInTime">Check-in time</label>
+                <input
+                  id="checkInTime"
+                  name="checkInTime"
+                  type="time"
+                  value={form.checkInTime}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="checkOutTime">Checkout time</label>
+                <input
+                  id="checkOutTime"
+                  name="checkOutTime"
+                  type="time"
+                  value={form.checkOutTime}
+                  onChange={handleChange}
+                  disabled={loading}
+                  required
+                />
+              </div>
+            </div>
+          </section>
         </div>
 
-        <h2>Photos</h2>
+        {/* ================= LIVE PREVIEW + SUBMIT ================= */}
+        <aside className="listing-builder-side">
+          <div className="listing-preview">
+            <p className="listing-preview-label">Listing preview</p>
 
-        <label htmlFor="image">
-          Property Image URL (optional)
-        </label>
+            <div className="listing-preview-media">
+              {form.images.length > 0 ? (
+                <>
+                  <img src={form.images[0]} alt="Listing preview" />
+                  {form.images.length > 1 && (
+                    <span className="listing-preview-count">
+                      1 / {form.images.length}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <div className="listing-preview-empty">
+                  <ImageIcon size={28} aria-hidden="true" />
+                  <span>Your photo will appear here</span>
+                </div>
+              )}
+            </div>
 
-        <input
-          id="image"
-          name="image"
-          type="url"
-          value={form.image}
-          onChange={handleChange}
-          disabled={loading}
-          placeholder="https://example.com/property.jpg"
-        />
-
-        {form.image && (
-          <img
-            src={form.image}
-            alt="Property preview"
-            className="listing-image-preview"
-          />
-        )}
-
-        <h2>Availability and Check-in/out</h2>
-
-        <p className="muted-text">
-          Available Until means the last permitted
-          checkout date. Reservations must fall
-          completely within the chosen dates.
-        </p>
-
-        <div className="listing-form-row">
-          <div>
-            <label htmlFor="availableFrom">
-              Available From
-            </label>
-
-            <input
-              id="availableFrom"
-              name="availableFrom"
-              type="date"
-              min={getToday()}
-              value={form.availableFrom}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
+            <div className="listing-preview-body">
+              <strong>{form.title.trim() || "Your property name"}</strong>
+              <span>{previewLocation || "City, state"}</span>
+              <span>
+                {Number.isFinite(previewPrice) && previewPrice > 0 ? (
+                  <>
+                    <b>${previewPrice.toLocaleString("en-US")}</b> night
+                  </>
+                ) : (
+                  "Set a nightly price"
+                )}
+                {" · "}
+                {form.guests || 1} {Number(form.guests) === 1 ? "guest" : "guests"}
+              </span>
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="availableTo">
-              Available Until (last checkout)
-            </label>
+          <div className="listing-submit-card">
+            {error && (
+              <p className="error-message" role="alert">
+                {error}
+              </p>
+            )}
 
-            <input
-              id="availableTo"
-              name="availableTo"
-              type="date"
-              min={form.availableFrom || getToday()}
-              value={form.availableTo}
-              onChange={handleChange}
+            <button
+              type="submit"
+              className="host-primary-btn host-btn-block"
               disabled={loading}
-              required
-            />
+            >
+              {loading ? "Submitting…" : "Submit for review"}
+            </button>
+
+            <Link to="/host" className="host-secondary-btn host-btn-block">
+              Cancel
+            </Link>
+
+            <p className="listing-submit-note">
+              <ShieldCheck size={15} aria-hidden="true" />
+              An admin approves new listings before they show in search.
+            </p>
           </div>
-        </div>
-
-        <div className="listing-form-row">
-          <div>
-            <label htmlFor="checkInTime">
-              Check-in Time
-            </label>
-
-            <input
-              id="checkInTime"
-              name="checkInTime"
-              type="time"
-              value={form.checkInTime}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="checkOutTime">
-              Check-out Time
-            </label>
-
-            <input
-              id="checkOutTime"
-              name="checkOutTime"
-              type="time"
-              value={form.checkOutTime}
-              onChange={handleChange}
-              disabled={loading}
-              required
-            />
-          </div>
-        </div>
-
-        <p className="listing-approval-note">
-          New listings require admin approval
-          before appearing in public search results.
-        </p>
-
-        {error && (
-          <p className="error-message" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="listing-form-actions">
-          <Link
-            to="/host"
-            className="review-cancel-btn"
-          >
-            Cancel
-          </Link>
-
-          <button
-            type="submit"
-            className="primary-btn"
-            disabled={loading}
-          >
-            {loading
-              ? "Submitting Listing..."
-              : "Submit Listing"}
-          </button>
-        </div>
-
+        </aside>
       </form>
     </main>
   );

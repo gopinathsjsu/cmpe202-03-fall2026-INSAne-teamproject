@@ -1,8 +1,19 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  Building2,
+  CalendarDays,
+  CircleCheck,
+  CircleDollarSign,
+  CircleX,
+  ImageOff,
+  SearchX,
+} from "lucide-react";
 
 import { getHostBookings } from "../services/bookings";
 import { getMyHostProperties } from "../services/hostProperties";
+import { matchesSearch } from "../utils/search";
+import { formatStayRange, nightsLabel } from "../utils/stayDates";
+import HostSearchBar from "../components/HostSearchBar";
 
 // ==========================================
 // FORMAT DATE
@@ -81,12 +92,25 @@ function getBookingStatus(booking) {
   return "ongoing";
 }
 
+const STATUS_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "ongoing", label: "Ongoing" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+const STATUS_LABELS = {
+  upcoming: "Upcoming",
+  ongoing: "Checked in",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
 // ==========================================
 // HOST BOOKINGS PAGE
 // ==========================================
 export default function HostBookings({ user }) {
-  const navigate = useNavigate();
-
   const [hostListings, setHostListings] = useState([]);
   const [hostBookings, setHostBookings] = useState([]);
 
@@ -95,6 +119,9 @@ export default function HostBookings({ user }) {
 
   const [selectedProperty, setSelectedProperty] =
     useState("all");
+
+  // Text search: property, guest name/email, or reservation ID.
+  const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -192,7 +219,14 @@ export default function HostBookings({ user }) {
         selectedProperty === "all" ||
         booking.propertyId === selectedProperty;
 
-      return matchesStatus && matchesProperty;
+      const matchesText = matchesSearch(search, [
+        booking.propertyTitle,
+        booking.customerName,
+        booking.customerEmail,
+        booking.id,
+      ]);
+
+      return matchesStatus && matchesProperty && matchesText;
     }
   );
 
@@ -213,25 +247,66 @@ export default function HostBookings({ user }) {
   );
 
   // ==========================================
+  // STATUS COUNTS FOR THE FILTER CHIPS
+  // (respect the property filter and search)
+  // ==========================================
+  const statusCounts = bookings.reduce(
+    (counts, booking) => {
+      const inProperty =
+        selectedProperty === "all" ||
+        booking.propertyId === selectedProperty;
+
+      const inSearch = matchesSearch(search, [
+        booking.propertyTitle,
+        booking.customerName,
+        booking.customerEmail,
+        booking.id,
+      ]);
+
+      if (inProperty && inSearch) {
+        counts.all += 1;
+        counts[getBookingStatus(booking)] += 1;
+      }
+
+      return counts;
+    },
+    { all: 0, upcoming: 0, ongoing: 0, completed: 0, cancelled: 0 }
+  );
+
+  const imageByProperty = Object.fromEntries(
+    hostListings.map((listing) => [
+      String(listing.id),
+      listing.image_url,
+    ])
+  );
+
+  const filtersActive =
+    search.trim() ||
+    selectedStatus !== "all" ||
+    selectedProperty !== "all";
+
+  function clearFilters() {
+    setSearch("");
+    setSelectedStatus("all");
+    setSelectedProperty("all");
+  }
+
+  const stats = [
+    { label: "Total reservations", value: bookings.length, icon: CalendarDays, tone: "brand" },
+    { label: "Confirmed", value: confirmedBookings.length, icon: CircleCheck, tone: "green" },
+    { label: "Cancelled", value: cancelledBookings.length, icon: CircleX, tone: "slate" },
+    { label: "Confirmed booking value", value: formatCurrency(Math.round(totalRevenue)).replace(/\.00$/, ""), icon: CircleDollarSign, tone: "blue" },
+  ];
+
+  // ==========================================
   // RENDER
   // ==========================================
   return (
-    <div className="host-bookings-page">
+    <main className="host-page host-bookings-page">
 
-      {/* BACK BUTTON */}
-      <button
-        type="button"
-        className="back-button"
-        onClick={() => navigate("/host")}
-      >
-        ← Back to Host Dashboard
-      </button>
-
-      <h1>Property Reservations</h1>
-
-      <p>
-        View reservations for your Insane Stays properties.
-      </p>
+      <div className="host-page-head">
+        <h1>Reservations</h1>
+      </div>
 
       {/* ERROR */}
       {error && (
@@ -241,223 +316,195 @@ export default function HostBookings({ user }) {
       )}
 
       {/* STATISTICS */}
-      <div className="host-booking-stats">
-
-        <div className="host-booking-stat">
-          <h3>Total Reservations</h3>
-
-          <strong>
-            {loading ? "..." : bookings.length}
-          </strong>
-        </div>
-
-        <div className="host-booking-stat">
-          <h3>Confirmed Reservations</h3>
-
-          <strong>
-            {loading
-              ? "..."
-              : confirmedBookings.length}
-          </strong>
-        </div>
-
-        <div className="host-booking-stat">
-          <h3>Cancelled Reservations</h3>
-
-          <strong>
-            {loading
-              ? "..."
-              : cancelledBookings.length}
-          </strong>
-        </div>
-
-        <div className="host-booking-stat">
-          <h3>Confirmed Booking Value</h3>
-
-          <strong>
-            {loading
-              ? "..."
-              : formatCurrency(totalRevenue)}
-          </strong>
-        </div>
-
+      <div className="host-kpis">
+        {stats.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className={`host-kpi host-tone-${tone}`}>
+            <span className="host-kpi-icon" aria-hidden="true">
+              <Icon size={20} />
+            </span>
+            <div>
+              <p className="host-kpi-value">{loading ? "…" : value}</p>
+              <p className="host-kpi-label">{label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* FILTERS */}
-      <div className="host-booking-filters">
+      {/* SEARCH + PROPERTY FILTER */}
+      <div className="host-toolbar">
+        <HostSearchBar
+          id="host-booking-search"
+          label="Search reservations"
+          value={search}
+          onChange={setSearch}
+          placeholder="Search by property, guest name, email, or reservation ID"
+          disabled={loading}
+        />
 
-        <div>
-          <label htmlFor="booking-status">
-            Booking Status
-          </label>
-
-          <select
-            id="booking-status"
-            value={selectedStatus}
-            onChange={(event) =>
-              setSelectedStatus(event.target.value)
-            }
-            disabled={loading}
-          >
-            <option value="all">
-              All Reservations
-            </option>
-
-            <option value="upcoming">
-              Upcoming
-            </option>
-
-            <option value="ongoing">
-              Ongoing
-            </option>
-
-            <option value="completed">
-              Completed
-            </option>
-
-            <option value="cancelled">
-              Cancelled
-            </option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="booking-property">
-            Property
-          </label>
-
+        <label className="host-select" htmlFor="booking-property">
+          <span className="visually-hidden">Property</span>
+          <Building2 size={16} aria-hidden="true" />
           <select
             id="booking-property"
             value={selectedProperty}
-            onChange={(event) =>
-              setSelectedProperty(event.target.value)
-            }
+            onChange={(event) => setSelectedProperty(event.target.value)}
             disabled={loading}
           >
-            <option value="all">
-              All Properties
-            </option>
-
+            <option value="all">All properties</option>
             {hostListings.map((listing) => (
-              <option
-                key={listing.id}
-                value={String(listing.id)}
-              >
+              <option key={listing.id} value={String(listing.id)}>
                 {listing.title}
               </option>
             ))}
           </select>
-        </div>
-
+        </label>
       </div>
 
-      {/* LOADING STATE */}
-      {loading ? (
-        <div className="host-bookings-empty">
-          <h3>Loading reservations...</h3>
+      {/* STATUS CHIPS */}
+      <div className="host-chips" role="group" aria-label="Booking status">
+        {STATUS_FILTERS.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            className={`host-chip${selectedStatus === value ? " is-active" : ""}`}
+            aria-pressed={selectedStatus === value}
+            onClick={() => setSelectedStatus(value)}
+            disabled={loading}
+          >
+            {label}
+            <span className="host-chip-count">
+              {loading ? "–" : statusCounts[value]}
+            </span>
+          </button>
+        ))}
 
-          <p>
-            Retrieving your bookings from PostgreSQL.
-          </p>
+        {!loading && filtersActive && (
+          <button
+            type="button"
+            className="host-chip-clear"
+            onClick={clearFilters}
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+
+      {/* LIST */}
+      {loading ? (
+        <div className="host-booking-list" aria-busy="true">
+          {[0, 1, 2].map((key) => (
+            <div key={key} className="host-booking-row host-card-skeleton" aria-hidden="true">
+              <div className="host-booking-thumb" />
+              <div className="host-card-body">
+                <span />
+                <span />
+              </div>
+            </div>
+          ))}
         </div>
       ) : error && bookings.length === 0 ? (
-        <div className="host-bookings-empty">
+        <div className="host-empty-state">
+          <span className="host-empty-icon" aria-hidden="true">
+            <CircleX size={28} />
+          </span>
           <h3>Unable to load reservations</h3>
           <p>Check the error above and try again.</p>
         </div>
       ) : filteredBookings.length === 0 ? (
-
-        /* EMPTY STATE */
-        <div className="host-bookings-empty">
+        <div className="host-empty-state">
+          <span className="host-empty-icon" aria-hidden="true">
+            {filtersActive ? <SearchX size={28} /> : <CalendarDays size={28} />}
+          </span>
           <h3>No reservations found</h3>
-
           <p>
-            {selectedStatus !== "all" ||
-            selectedProperty !== "all"
-              ? "No reservations match your selected filters."
-              : "Reservations will appear here when customers book your approved properties."}
+            {search.trim()
+              ? `No reservations match "${search.trim()}".`
+              : filtersActive
+                ? "No reservations match your selected filters."
+                : "Reservations will appear here when guests book your listings."}
           </p>
-        </div>
 
+          {filtersActive && (
+            <button
+              type="button"
+              className="host-secondary-btn"
+              onClick={clearFilters}
+            >
+              Clear search and filters
+            </button>
+          )}
+        </div>
       ) : (
+        <>
+          <p className="host-result-count" role="status">
+            {filteredBookings.length === bookings.length
+              ? `${bookings.length} reservations`
+              : `${filteredBookings.length} of ${bookings.length} reservations`}
+          </p>
 
-        /* BOOKING LIST */
-        <div className="host-booking-list">
+          <ul className="host-booking-list">
+            {filteredBookings.map((booking) => {
+              const displayStatus = getBookingStatus(booking);
+              const image = imageByProperty[booking.propertyId];
+              const sameYear =
+                booking.checkIn.slice(0, 4) === booking.checkOut.slice(0, 4);
 
-          {filteredBookings.map((booking) => {
-            const displayStatus =
-              getBookingStatus(booking);
+              return (
+                <li
+                  className={`host-booking-row is-${displayStatus}`}
+                  key={booking.id}
+                >
+                  <div className="host-booking-thumb">
+                    {image ? (
+                      <img src={image} alt="" />
+                    ) : (
+                      <ImageOff size={22} aria-hidden="true" />
+                    )}
+                  </div>
 
-            return (
-              <div
-                className="host-booking-card"
-                key={booking.id}
-              >
+                  <div className="host-booking-main">
+                    <div className="host-booking-title">
+                      <h3>{booking.propertyTitle}</h3>
+                      <span className={`host-booking-badge is-${displayStatus}`}>
+                        {STATUS_LABELS[displayStatus]}
+                      </span>
+                    </div>
 
-                {/* BOOKING HEADER */}
-                <div className="host-booking-card-header">
+                    <p className="host-booking-dates">
+                      <CalendarDays size={15} aria-hidden="true" />
+                      {formatStayRange(booking.checkIn, booking.checkOut)}
+                      {sameYear ? `, ${booking.checkIn.slice(0, 4)}` : ""}
+                      <span aria-hidden="true">·</span>
+                      {nightsLabel(booking.nights)}
+                      <span aria-hidden="true">·</span>
+                      {booking.guests} {Number(booking.guests) === 1 ? "guest" : "guests"}
+                    </p>
 
-                  <h3>{booking.propertyTitle}</h3>
+                    <div className="host-booking-guest">
+                      <span className="host-guest-avatar" aria-hidden="true">
+                        {booking.customerName.charAt(0).toUpperCase()}
+                      </span>
+                      <span>
+                        <strong>{booking.customerName}</strong>
+                        {booking.customerEmail && (
+                          <a href={`mailto:${booking.customerEmail}`}>
+                            {booking.customerEmail}
+                          </a>
+                        )}
+                      </span>
+                    </div>
+                  </div>
 
-                  <span
-                    className={`host-booking-status ${displayStatus}`}
-                  >
-                    {displayStatus}
-                  </span>
-
-                </div>
-
-                {/* CUSTOMER INFORMATION */}
-                <p>
-                  <strong>Customer:</strong>{" "}
-                  {booking.customerName}
-                </p>
-
-                {booking.customerEmail && (
-                  <p>
-                    <strong>Email:</strong>{" "}
-                    {booking.customerEmail}
-                  </p>
-                )}
-
-                {/* RESERVATION INFORMATION */}
-                <p>
-                  <strong>Check-in:</strong>{" "}
-                  {booking.checkIn}
-                </p>
-
-                <p>
-                  <strong>Check-out:</strong>{" "}
-                  {booking.checkOut}
-                </p>
-
-                <p>
-                  <strong>Guests:</strong>{" "}
-                  {booking.guests}
-                </p>
-
-                <p>
-                  <strong>Nights:</strong>{" "}
-                  {booking.nights}
-                </p>
-
-                <p>
-                  <strong>Booking Total:</strong>{" "}
-                  {formatCurrency(booking.total)}
-                </p>
-
-                <p>
-                  <strong>Reservation ID:</strong>{" "}
-                  {booking.id}
-                </p>
-
-              </div>
-            );
-          })}
-
-        </div>
+                  <div className="host-booking-side">
+                    <strong>{formatCurrency(booking.total)}</strong>
+                    <span>Reservation #{booking.id}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-
-    </div>
+    </main>
   );
 }

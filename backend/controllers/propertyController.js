@@ -54,6 +54,38 @@ const localToday = () => {
 // ==========================================
 // VALIDATE PROPERTY BODY
 // ==========================================
+const MAX_PHOTOS = 10;
+
+function isPhotoUrl(value) {
+  if (value.length > 2048) return false;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Hosts must show guests at least this many
+// photos. Admin tools and seed scripts are not
+// held to it.
+const MIN_HOST_PHOTOS = 4;
+
+function hostPhotoError(values) {
+  const count = values.images
+    ? values.images.length
+    : values.image
+      ? 1
+      : 0;
+
+  if (count < MIN_HOST_PHOTOS) {
+    return `Add at least ${MIN_HOST_PHOTOS} photos of your property`;
+  }
+
+  return null;
+}
+
 function validatePropertyBody(
   body,
   { creating = false } = {}
@@ -70,6 +102,7 @@ function validatePropertyBody(
     bedrooms,
     amenities,
     image,
+    images,
     address,
     contactInfo,
     availableFrom,
@@ -178,6 +211,42 @@ function validatePropertyBody(
     };
   }
 
+  // images: every photo in display order; the
+  // first one becomes the cover (image_url).
+  // Missing: keep the gallery in step with image.
+  let photoList = null;
+
+  if (images !== undefined && images !== null) {
+    if (
+      !Array.isArray(images) ||
+      !images.every((item) => typeof item === "string")
+    ) {
+      return {
+        error: "Images must be an array of photo URLs",
+      };
+    }
+
+    photoList = [
+      ...new Set(
+        images
+          .map((item) => item.trim())
+          .filter(Boolean)
+      ),
+    ];
+
+    if (photoList.length > MAX_PHOTOS) {
+      return {
+        error: `A listing can have at most ${MAX_PHOTOS} photos`,
+      };
+    }
+
+    if (!photoList.every(isPhotoUrl)) {
+      return {
+        error: "Each photo must be an http(s) URL",
+      };
+    }
+  }
+
   const optionalTextFields = [
     description,
     zipCode,
@@ -273,7 +342,10 @@ function validatePropertyBody(
       guests: numericGuests,
       bedrooms: numericBedrooms,
       amenities: JSON.stringify(amenities || []),
-      image: image?.trim() || null,
+      image: photoList
+        ? photoList[0] || null
+        : image?.trim() || null,
+      images: photoList,
       address: address?.trim() || null,
       contactInfo: contactInfo?.trim() || null,
       schedule:
@@ -318,14 +390,20 @@ async function insertProperty(hostId, p, status) {
         available_to,
         check_in_time,
         check_out_time,
-        country
+        country,
+        image_urls
       )
       VALUES (
         $1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11,
-        $19,
+        $20,
         $12, $13, $14, $15, $16, $17,
-        $18
+        $18,
+        COALESCE(
+          $19::text[],
+          CASE WHEN $11::text IS NULL THEN '{}'::text[]
+               ELSE ARRAY[$11::text] END
+        )
       )
       RETURNING *`,
       [
@@ -347,6 +425,7 @@ async function insertProperty(hostId, p, status) {
         p.schedule.checkInTime,
         p.schedule.checkOutTime,
         p.country || "US",
+        p.images,
         status,
       ]
     );
@@ -401,6 +480,17 @@ async function updatePropertyRecord(
        bedrooms = $8,
        amenities = $9,
        image_url = $10,
+       image_urls = COALESCE(
+         $21::text[],
+         -- No photo list sent: keep the gallery in
+         -- step with the cover photo.
+         CASE
+           WHEN $10::text IS NULL THEN '{}'::text[]
+           WHEN $10::text = ANY(image_urls)
+             THEN array_prepend($10::text, array_remove(image_urls, $10::text))
+           ELSE array_prepend($10::text, image_urls)
+         END
+       ),
        address = COALESCE($11, address),
        contact_info = COALESCE($12, contact_info),
        available_from = COALESCE($13, available_from),
@@ -452,6 +542,7 @@ async function updatePropertyRecord(
       hostId,
       status,
       p.country,
+      p.images,
     ]
   );
 
@@ -518,6 +609,12 @@ const createProperty = async (req, res) => {
       return res.status(400).json({
         message: validation.error,
       });
+    }
+
+    const photoError = hostPhotoError(validation.values);
+
+    if (photoError) {
+      return res.status(400).json({ message: photoError });
     }
 
     const property = await insertProperty(
@@ -633,6 +730,7 @@ const publicColumns = `
   bedrooms,
   amenities,
   image_url,
+  image_urls,
   status,
   created_at,
   available_from,
@@ -1036,93 +1134,30 @@ const updateProperty = async (req, res) => {
       });
     }
 
-    // Prevent excluding already confirmed stays.
-    if (schedule) {
-      const conflict = await pool.query(
-        `SELECT 1
-         FROM bookings
-         WHERE property_id = $1
-           AND status = 'confirmed'
-           AND (
-             check_in < $2::date
-             OR check_out > $3::date
-           )
-         LIMIT 1`,
-        [
-          id,
-          schedule.availableFrom,
-          schedule.availableTo,
-        ]
-      );
+    const photoError = hostPhotoError(validation.values);
 
-      if (conflict.rows.length > 0) {
-        return res.status(409).json({
-          message:
-            "Availability change conflicts with an existing confirmed booking",
-        });
-      }
+    if (photoError) {
+      return res.status(400).json({ message: photoError });
     }
 
-    const result = await pool.query(
-      `UPDATE properties
-       SET
-         title = $1,
-         description = $2,
-         city = $3::text,
-         state = $4::text,
-         zip_code = $5::text,
-         price_per_night = $6,
-         max_guests = $7,
-         bedrooms = $8,
-         amenities = $9,
-         image_url = $10,
-         address = COALESCE($11, address),
-         contact_info = COALESCE($12, contact_info),
-         available_from = COALESCE($13, available_from),
-         available_to = COALESCE($14, available_to),
-         check_in_time = COALESCE($15, check_in_time),
-         check_out_time = COALESCE($16, check_out_time),
-         -- Clear stale coordinates when the location changes.
-         latitude = CASE
-           WHEN address IS DISTINCT FROM COALESCE($11, address)
-             OR city IS DISTINCT FROM $3::text
-             OR state IS DISTINCT FROM $4::text
-             OR zip_code IS DISTINCT FROM $5::text
-           THEN NULL
-           ELSE latitude
-         END,
-         longitude = CASE
-           WHEN address IS DISTINCT FROM COALESCE($11, address)
-             OR city IS DISTINCT FROM $3::text
-             OR state IS DISTINCT FROM $4::text
-             OR zip_code IS DISTINCT FROM $5::text
-           THEN NULL
-           ELSE longitude
-         END,
-         status = 'pending'
-       WHERE id = $17
-         AND host_id = $18
-       RETURNING *`,
-      [
-        p.title,
-        p.description,
-        p.city,
-        p.state,
-        p.zipCode,
-        p.price,
-        p.guests,
-        p.bedrooms,
-        p.amenities,
-        p.image,
-        p.address,
-        p.contactInfo,
-        schedule?.availableFrom || null,
-        schedule?.availableTo || null,
-        schedule?.checkInTime || null,
-        schedule?.checkOutTime || null,
+    // Prevent excluding already confirmed stays.
+    if (
+      await scheduleConflictsWithBookings(
         id,
-        req.user.id,
-      ]
+        validation.values.schedule
+      )
+    ) {
+      return res.status(409).json({
+        message:
+          "Availability change conflicts with an existing confirmed booking",
+      });
+    }
+
+    // Host edits go back to admin review.
+    const property = await updatePropertyRecord(
+      id,
+      validation.values,
+      { hostId: req.user.id, status: "pending" }
     );
 
     if (!property) {
@@ -1130,10 +1165,6 @@ const updateProperty = async (req, res) => {
         message:
           "Property not found or access denied",
       });
-    }
-
-    if (result.rows[0].latitude === null) {
-      queuePropertyLocationUpdate(result.rows[0]);
     }
 
     return res.status(200).json({
@@ -1425,6 +1456,7 @@ const getPropertyAvailability = async (req, res) => {
 // EXPORT ALL PROPERTY CONTROLLERS
 // ==========================================
 module.exports = {
+  MIN_HOST_PHOTOS,
   buildListingFilters,
   validateAreaQuery,
   validatePropertyBody,
