@@ -3608,7 +3608,6 @@ mark.search-hit {
   }
 }
 
-<<<<<<< HEAD
 /* ==========================================
    WEATHER FOR YOUR STAY (listing details page)
 ========================================== */
@@ -3768,5 +3767,27 @@ mark.search-hit {
   font-size: 14px;
   font-weight: 700;
   text-decoration: underline;
+}
+
+.link-button:hover {
+  color: #e31c5f;
+}
+
+/* Admin dashboard header with refresh */
+.admin-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-refresh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #777777;
 }
 
