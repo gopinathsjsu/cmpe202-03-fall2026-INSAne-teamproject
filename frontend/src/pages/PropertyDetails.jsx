@@ -12,7 +12,10 @@ import {
 // ==========================================
 // BACKEND SERVICES
 // ==========================================
-import { getBackendPropertyById } from "../services/backendProperties";
+import {
+  getBackendPropertyById,
+  getPropertyAvailability,
+} from "../services/backendProperties";
 import { createBooking } from "../services/bookings";
 import { getPropertyReviews } from "../services/reviews";
 import { startConversation } from "../services/messages";
@@ -31,6 +34,11 @@ import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
 import BookedTodayBadge from "../components/BookedTodayBadge";
 import { formatLocation } from "../utils/address";
+import {
+  formatLongDate,
+  formatStayRange,
+  nightsLabel,
+} from "../utils/stayDates";
 
 // ==========================================
 // HELPER: GET TODAY'S DATE
@@ -173,6 +181,15 @@ export default function PropertyDetails() {
   const [availability, setAvailability] = useState(null);
   const [error, setError] = useState("");
 
+  // Live availability from the backend: whether the
+  // chosen dates are free, booked ranges, and
+  // recommended dates.
+  const [schedule, setSchedule] = useState(null);
+  const [scheduleLoading, setScheduleLoading] =
+    useState(false);
+  const [scheduleError, setScheduleError] = useState("");
+  const [scheduleRefresh, setScheduleRefresh] = useState(0);
+
   // ==========================================
   // REVIEWS STATE
   // ==========================================
@@ -291,6 +308,48 @@ export default function PropertyDetails() {
   }, [id]);
 
   // ==========================================
+  // CHECK AVAILABILITY AS DATES CHANGE
+  // Waits briefly so typing a date doesn't send a
+  // request per keystroke.
+  // ==========================================
+  const propertyLoaded = Boolean(property);
+
+  useEffect(() => {
+    if (!propertyLoaded) return undefined;
+
+    let active = true;
+    const queryKey = `${checkIn}|${checkOut}|${guests}`;
+
+    const timer = setTimeout(async () => {
+      setScheduleLoading(true);
+      setScheduleError("");
+
+      try {
+        const data = await getPropertyAvailability(id, {
+          checkIn,
+          checkOut,
+          guests,
+        });
+
+        if (active) setSchedule({ ...data, queryKey });
+      } catch (err) {
+        if (active) {
+          setScheduleError(
+            err.message || "Unable to check availability."
+          );
+        }
+      } finally {
+        if (active) setScheduleLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [id, propertyLoaded, checkIn, checkOut, guests, scheduleRefresh]);
+
+  // ==========================================
   // CALCULATED BOOKING VALUES
   // ==========================================
   const today = getToday();
@@ -316,6 +375,34 @@ export default function PropertyDetails() {
     : 0;
 
   const amenities = getAmenities(property?.amenities);
+
+  // Only trust a result for the dates on screen.
+  const scheduleCurrent =
+    schedule?.queryKey === `${checkIn}|${checkOut}|${guests}`;
+
+  const stayCheck = scheduleCurrent ? schedule.check : null;
+  const datesUnavailable = stayCheck?.available === false;
+
+  const suggestions = scheduleCurrent
+    ? schedule.suggestions || []
+    : [];
+
+  const bookedRanges = schedule?.bookedRanges || [];
+
+  const firstCheckIn =
+    schedule?.earliestCheckIn &&
+    schedule.earliestCheckIn > today
+      ? schedule.earliestCheckIn
+      : today;
+
+  const lastCheckOut = schedule?.availableTo || undefined;
+
+  function applySuggestion(stay) {
+    setCheckIn(stay.checkIn);
+    setCheckOut(stay.checkOut);
+    setAvailability(null);
+    setError("");
+  }
 
   // ==========================================
   // VALIDATE RESERVATION INPUT
@@ -366,12 +453,9 @@ export default function PropertyDetails() {
       return;
     }
 
-    setAvailability({
-      available: null,
-      message:
-        "Your dates and guest count are valid. " +
-        "Actual availability will be confirmed when you reserve.",
-    });
+    // Re-check with the latest bookings.
+    setAvailability(null);
+    setScheduleRefresh((count) => count + 1);
   }
 
   // ==========================================
@@ -404,6 +488,13 @@ export default function PropertyDetails() {
       return;
     }
 
+    if (datesUnavailable) {
+      setError(
+        `${stayCheck.message} Pick one of the suggested dates below.`
+      );
+      return;
+    }
+
     setBookingLoading(true);
 
     try {
@@ -419,6 +510,10 @@ export default function PropertyDetails() {
       setError(
         err.message || "Failed to create reservation."
       );
+
+      // Someone may have just booked these dates:
+      // refresh so new suggestions appear.
+      setScheduleRefresh((count) => count + 1);
     } finally {
       setBookingLoading(false);
     }
@@ -884,7 +979,8 @@ export default function PropertyDetails() {
                   <input
                     id="checkIn"
                     type="date"
-                    min={today}
+                    min={firstCheckIn}
+                    max={lastCheckOut}
                     value={checkIn}
                     onChange={(event) => {
                       setCheckIn(event.target.value);
@@ -904,7 +1000,8 @@ export default function PropertyDetails() {
                   <input
                     id="checkOut"
                     type="date"
-                    min={checkIn || today}
+                    min={checkIn || firstCheckIn}
+                    max={lastCheckOut}
                     value={checkOut}
                     onChange={(event) => {
                       setCheckOut(event.target.value);
@@ -963,7 +1060,9 @@ export default function PropertyDetails() {
                 className="check-availability-btn"
                 disabled={bookingLoading}
               >
-                Validate Dates
+                {scheduleLoading
+                  ? "Checking..."
+                  : "Check Availability"}
               </button>
 
               {/* VALIDATION MESSAGE */}
@@ -978,6 +1077,109 @@ export default function PropertyDetails() {
                 >
                   {availability.message}
                 </p>
+              )}
+
+              {/* ==================================
+                  LIVE AVAILABILITY
+              ================================== */}
+              {stayCheck && (
+                <p
+                  className={
+                    stayCheck.available
+                      ? "availability-success"
+                      : "availability-error"
+                  }
+                  role="status"
+                  aria-live="polite"
+                >
+                  {stayCheck.available
+                    ? `✓ Available: ${formatStayRange(checkIn, checkOut)} (${nightsLabel(stayCheck.nights)})`
+                    : `✕ ${stayCheck.message}`}
+                </p>
+              )}
+
+              {scheduleError && (
+                <p className="availability-error" role="alert">
+                  {scheduleError}
+                </p>
+              )}
+
+              {/* ==================================
+                  RECOMMENDED DATES
+              ================================== */}
+              {suggestions.length > 0 && (
+                <div className="date-suggestions">
+                  <p className="date-suggestions-title">
+                    {datesUnavailable
+                      ? "Try these dates instead"
+                      : checkIn
+                        ? "Open dates near your check-in"
+                        : "Next available dates"}
+                  </p>
+
+                  <div className="date-suggestion-list">
+                    {suggestions.map((stay) => (
+                      <button
+                        key={stay.checkIn}
+                        type="button"
+                        className="date-suggestion"
+                        onClick={() => applySuggestion(stay)}
+                        disabled={bookingLoading}
+                      >
+                        <strong>
+                          {formatStayRange(stay.checkIn, stay.checkOut)}
+                        </strong>
+                        <span>{nightsLabel(stay.nights)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {scheduleCurrent &&
+                datesUnavailable &&
+                suggestions.length === 0 &&
+                ["booked", "outside_window", "past", "too_long"].includes(stayCheck.code) && (
+                  <p className="booking-note">
+                    No open dates of this length in the next
+                    6 months. Try a shorter stay.
+                  </p>
+                )}
+
+              {/* BOOKED DATES AND HOST WINDOW */}
+              {schedule && (bookedRanges.length > 0 || schedule.availableFrom || schedule.availableTo) && (
+                <div className="booked-dates">
+                  {(schedule.availableFrom || schedule.availableTo) && (
+                    <p>
+                      <strong>Host accepts stays:</strong>{" "}
+                      {schedule.availableFrom
+                        ? formatLongDate(schedule.availableFrom)
+                        : "now"}{" "}
+                      –{" "}
+                      {schedule.availableTo
+                        ? formatLongDate(schedule.availableTo)
+                        : "open-ended"}
+                    </p>
+                  )}
+
+                  {bookedRanges.length > 0 && (
+                    <>
+                      <p>
+                        <strong>Already booked:</strong>
+                      </p>
+                      <ul>
+                        {bookedRanges.slice(0, 4).map((range) => (
+                          <li key={range.checkIn}>
+                            {formatStayRange(range.checkIn, range.checkOut)}
+                          </li>
+                        ))}
+                        {bookedRanges.length > 4 && (
+                          <li>+{bookedRanges.length - 4} more</li>
+                        )}
+                      </ul>
+                    </>
+                  )}
+                </div>
               )}
 
               {/* BOOKING ERROR */}
@@ -1014,7 +1216,7 @@ export default function PropertyDetails() {
               <button
                 type="submit"
                 className="book-now-btn"
-                disabled={bookingLoading}
+                disabled={bookingLoading || datesUnavailable}
               >
                 {bookingLoading
                   ? "Processing reservation..."

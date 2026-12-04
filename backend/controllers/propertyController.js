@@ -9,6 +9,9 @@ const {
   getStayWeather,
   resolveStayDates,
 } = require("../services/weatherService");
+const {
+  buildAvailability,
+} = require("../services/availabilityService");
 
 // ==========================================
 // VALIDATION HELPERS
@@ -1184,6 +1187,101 @@ const getPropertyWeather = async (req, res) => {
   }
 };
 
+// ==========================================
+// GET /api/properties/:id/availability
+// PUBLIC: can these dates be booked, and which
+// dates are recommended instead?
+// Optional ?checkIn=&checkOut= (YYYY-MM-DD) and
+// ?guests=. Only booked date ranges are shared,
+// never who booked them.
+// ==========================================
+const getPropertyAvailability = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { checkIn, checkOut, guests } = req.query;
+
+    if (!isPositiveId(id)) {
+      return res.status(400).json({
+        message: "Invalid property ID",
+      });
+    }
+
+    for (const value of [checkIn, checkOut]) {
+      if (value !== undefined && value !== "" && !isValidIsoDate(value)) {
+        return res.status(400).json({
+          message: "Dates must use YYYY-MM-DD format",
+        });
+      }
+    }
+
+    if (
+      guests !== undefined &&
+      guests !== "" &&
+      !/^[1-9]\d*$/.test(String(guests))
+    ) {
+      return res.status(400).json({
+        message: "Guests must be a positive whole number",
+      });
+    }
+
+    const propertyResult = await pool.query(
+      `SELECT
+         max_guests,
+         TO_CHAR(available_from, 'YYYY-MM-DD') AS available_from,
+         TO_CHAR(available_to, 'YYYY-MM-DD') AS available_to
+       FROM properties
+       WHERE id = $1
+         AND status = 'approved'`,
+      [id]
+    );
+
+    const property = propertyResult.rows[0];
+
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found",
+      });
+    }
+
+    const today = localToday();
+
+    const bookingsResult = await pool.query(
+      `SELECT
+         TO_CHAR(check_in, 'YYYY-MM-DD') AS check_in,
+         TO_CHAR(check_out, 'YYYY-MM-DD') AS check_out
+       FROM bookings
+       WHERE property_id = $1
+         AND status = 'confirmed'
+         AND check_out > $2::date
+       ORDER BY check_in`,
+      [id, today]
+    );
+
+    return res.status(200).json(
+      buildAvailability({
+        checkIn: checkIn || null,
+        checkOut: checkOut || null,
+        guests: guests ? Number(guests) : null,
+        today,
+        availableFrom: property.available_from,
+        availableTo: property.available_to,
+        maxGuests: Number(property.max_guests) || null,
+        bookings: bookingsResult.rows.map((row) => ({
+          checkIn: row.check_in,
+          checkOut: row.check_out,
+        })),
+      })
+    );
+
+  } catch (error) {
+    console.error("Get property availability error:", error);
+
+    return res.status(500).json({
+      message: "Failed to check availability",
+    });
+  }
+};
+
 module.exports = {
   buildListingFilters,
   validateAreaQuery,
@@ -1199,6 +1297,7 @@ module.exports = {
   getPropertyById,
   getPropertyNearbyPlaces,
   getPropertyWeather,
+  getPropertyAvailability,
   updateProperty,
   deleteProperty,
 };

@@ -3791,3 +3791,76 @@ mark.search-hit {
   color: #777777;
 }
 
+
+/* ==========================================
+   BOOKING AVAILABILITY & RECOMMENDED DATES
+========================================== */
+.date-suggestions {
+  margin: 14px 0;
+}
+
+.date-suggestions-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222222;
+}
+
+.date-suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.date-suggestion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid #dddddd;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #222222;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.date-suggestion span {
+  color: #717171;
+  font-size: 12px;
+}
+
+.date-suggestion:hover:not(:disabled) {
+  border-color: #222222;
+  background: #f7f7f7;
+}
+
+.date-suggestion:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.booked-dates {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7f7f7;
+  font-size: 13px;
+  color: #484848;
+}
+
+.booked-dates p {
+  margin: 0 0 4px;
+}
+
+.booked-dates ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.book-now-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -7,6 +7,7 @@ const {
   getPropertyById,
   getPropertyNearbyPlaces,
   getPropertyWeather,
+  getPropertyAvailability,
   updateProperty,
   deleteProperty
 } = require("../controllers/propertyController");
@@ -75,5 +76,9 @@ router.get("/:id/nearby", getPropertyNearbyPlaces);
 // Daily weather for a stay: the forecast, or
 // last year's weather for dates further out
 router.get("/:id/weather", getPropertyWeather);
+
+// Whether dates can be booked, booked ranges,
+// and recommended dates
+router.get("/:id/availability", getPropertyAvailability);
 
 module.exports = router;
