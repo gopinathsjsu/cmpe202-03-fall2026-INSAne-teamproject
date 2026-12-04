@@ -848,7 +848,7 @@ export default function Home() {
               flex: 1,
               minWidth: 0,
               padding: "10px",
-              border: "1px solid #ccc",
+              border: "1px solid var(--border-strong)",
               borderRadius: "8px",
             }}
           />

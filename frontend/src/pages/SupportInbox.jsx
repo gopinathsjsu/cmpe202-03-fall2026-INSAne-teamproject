@@ -468,7 +468,7 @@ export default function SupportInbox() {
               marginTop: "24px",
               marginBottom: "24px",
               padding: "20px",
-              border: "1px solid #ddd",
+              border: "1px solid var(--border)",
               borderRadius: "12px",
               display: "grid",
               gap: "12px",
@@ -492,7 +492,7 @@ export default function SupportInbox() {
               required
               style={{
                 padding: "12px",
-                border: "1px solid #ccc",
+                border: "1px solid var(--border-strong)",
                 borderRadius: "8px",
               }}
             />
@@ -537,7 +537,7 @@ export default function SupportInbox() {
         ================================== */}
         <aside
           style={{
-            border: "1px solid #ddd",
+            border: "1px solid var(--border)",
             borderRadius: "12px",
             padding: "16px",
             minWidth: 0,
@@ -603,14 +603,14 @@ export default function SupportInbox() {
                     width: "100%",
                     textAlign: "left",
                     border: selected
-                      ? "2px solid #333"
-                      : "1px solid #ddd",
+                      ? "2px solid var(--text)"
+                      : "1px solid var(--border)",
                     borderRadius: "10px",
                     padding: "12px",
                     background: selected
-                      ? "#f2f2f2"
-                      : "#fff",
-                    color: "#222",
+                      ? "var(--surface-muted)"
+                      : "var(--surface)",
+                    color: "var(--text)",
                     cursor: "pointer",
                   }}
                 >
@@ -632,7 +632,7 @@ export default function SupportInbox() {
                     <p
                       style={{
                         fontSize: "13px",
-                        color: "#666",
+                        color: "var(--text-muted)",
                         overflowWrap: "anywhere",
                       }}
                     >
@@ -667,7 +667,7 @@ export default function SupportInbox() {
         ================================== */}
         <section
           style={{
-            border: "1px solid #ddd",
+            border: "1px solid var(--border)",
             borderRadius: "12px",
             overflow: "hidden",
             minWidth: 0,
@@ -687,7 +687,7 @@ export default function SupportInbox() {
               <header
                 style={{
                   padding: "18px",
-                  borderBottom: "1px solid #ddd",
+                  borderBottom: "1px solid var(--border)",
                 }}
               >
                 <h2>
@@ -812,7 +812,7 @@ export default function SupportInbox() {
                 onSubmit={handleSend}
                 style={{
                   padding: "18px",
-                  borderTop: "1px solid #ddd",
+                  borderTop: "1px solid var(--border)",
                   display: "grid",
                   gap: "12px",
                 }}
@@ -856,7 +856,7 @@ export default function SupportInbox() {
                       }
                       style={{
                         padding: "12px",
-                        border: "1px solid #ccc",
+                        border: "1px solid var(--border-strong)",
                         borderRadius: "8px",
                         resize: "vertical",
                         width: "100%",

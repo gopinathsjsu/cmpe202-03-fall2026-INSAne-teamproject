@@ -151,3 +151,43 @@ export async function getPropertyWeather(id, stay) {
     days: Array.isArray(data.days) ? data.days : [],
   };
 }
+
+// ==========================================
+// GET BOOKING AVAILABILITY FOR A PROPERTY
+// Returns { check, suggestions, bookedRanges,
+// availableFrom, availableTo, earliestCheckIn }.
+// check is null until both dates are given.
+// ==========================================
+export async function getPropertyAvailability(
+  id,
+  { checkIn, checkOut, guests } = {}
+) {
+  const params = new URLSearchParams();
+
+  if (checkIn) params.set("checkIn", checkIn);
+  if (checkOut) params.set("checkOut", checkOut);
+  if (guests) params.set("guests", String(guests));
+
+  const query = params.toString();
+  let response;
+
+  try {
+    response = await fetch(
+      `${API_URL}/${encodeURIComponent(id)}/availability${
+        query ? `?${query}` : ""
+      }`
+    );
+  } catch {
+    throw new Error("Cannot connect to check availability.");
+  }
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Failed to check availability."
+    );
+  }
+
+  return data;
+}
