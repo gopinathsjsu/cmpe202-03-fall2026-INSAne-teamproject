@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -22,10 +21,16 @@ import {
   searchMessages,
 } from "../services/messages";
 
+// ==========================================
+// CONFIGURATION
+// ==========================================
 const MAX_MESSAGE_LENGTH = 2000;
 const SHOW_COUNTER_AT = 1800;
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 250;
+
+// Automatically check for messages every 5 seconds.
+const REFRESH_INTERVAL_MS = 5000;
 
 // ==========================================
 // SEARCH HELPERS
@@ -34,7 +39,6 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Wrap every case-insensitive match of `term` in <mark>.
 function highlightText(text, term) {
   if (!text || !term) return text;
 
@@ -57,12 +61,13 @@ function highlightText(text, term) {
   );
 }
 
-// Short excerpt centred on the first match.
 function makeSnippet(text, term, before = 30, after = 70) {
   const value = String(text || "").replace(/\s+/g, " ");
   const index = value.toLowerCase().indexOf(term.toLowerCase());
 
-  if (index === -1) return value.slice(0, before + after);
+  if (index === -1) {
+    return value.slice(0, before + after);
+  }
 
   let start = Math.max(0, index - before);
   let end = Math.min(
@@ -70,15 +75,20 @@ function makeSnippet(text, term, before = 30, after = 70) {
     index + term.length + after
   );
 
-  // Don't cut words in half at either edge.
   if (start > 0) {
     const space = value.indexOf(" ", start);
-    if (space !== -1 && space < index) start = space + 1;
+
+    if (space !== -1 && space < index) {
+      start = space + 1;
+    }
   }
 
   if (end < value.length) {
     const space = value.lastIndexOf(" ", end);
-    if (space > index + term.length) end = space;
+
+    if (space > index + term.length) {
+      end = space;
+    }
   }
 
   return `${start > 0 ? "…" : ""}${value.slice(start, end)}${
@@ -93,7 +103,7 @@ function includesTerm(value, term) {
 }
 
 // ==========================================
-// HELPERS
+// DATE AND DISPLAY HELPERS
 // ==========================================
 function toDate(value) {
   if (!value) return null;
@@ -111,9 +121,9 @@ function isSameDay(a, b) {
   );
 }
 
-// "3:04 PM"
 function formatClockTime(value) {
   const date = toDate(value);
+
   if (!date) return "";
 
   return date.toLocaleTimeString("en-US", {
@@ -122,9 +132,9 @@ function formatClockTime(value) {
   });
 }
 
-// Inbox list: time if today, otherwise "Nov 28".
 function formatListTime(value) {
   const date = toDate(value);
+
   if (!date) return "";
 
   if (isSameDay(date, new Date())) {
@@ -137,10 +147,10 @@ function formatListTime(value) {
   });
 }
 
-// Divider in the chat: "Today", "Yesterday", or "Thu, Nov 28".
 function formatDayLabel(date) {
   const today = new Date();
   const yesterday = new Date();
+
   yesterday.setDate(today.getDate() - 1);
 
   if (isSameDay(date, today)) return "Today";
@@ -166,11 +176,13 @@ function getOtherPerson(conversation, role) {
 }
 
 function getInitial(name) {
-  return (name || "?").trim().charAt(0).toUpperCase() || "?";
+  return (
+    (name || "?").trim().charAt(0).toUpperCase() || "?"
+  );
 }
 
 // ==========================================
-// MESSAGES PAGE
+// CUSTOMER-HOST MESSAGES PAGE
 // ==========================================
 export default function Messages() {
   const user = getCurrentUser();
@@ -181,6 +193,9 @@ export default function Messages() {
 
   const selectedId = searchParams.get("conversation");
 
+  // ==========================================
+  // STATE
+  // ==========================================
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
 
@@ -198,24 +213,44 @@ export default function Messages() {
   const [messageError, setMessageError] = useState("");
   const [sendError, setSendError] = useState("");
 
+  // ==========================================
+  // REFERENCES
+  // ==========================================
   const historyRef = useRef(null);
   const searchInputRef = useRef(null);
 
-  // Search state
+  // Track the selected conversation.
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+
+  // Prevent overlapping polling requests.
+  const inboxPollingRef = useRef(false);
+
+  // ==========================================
+  // SEARCH STATE
+  // ==========================================
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
   const [searchResults, setSearchResults] = useState({
     term: "",
     results: [],
     error: "",
   });
+
   const [targetMessageId, setTargetMessageId] =
     useState(null);
 
-  const searchTerm = searchOpen ? searchQuery.trim() : "";
-  const isSearching = searchTerm.length >= SEARCH_MIN_LENGTH;
+  const searchTerm = searchOpen
+    ? searchQuery.trim()
+    : "";
+
+  const isSearching =
+    searchTerm.length >= SEARCH_MIN_LENGTH;
+
   const searchPending =
-    isSearching && searchResults.term !== searchTerm;
+    isSearching &&
+    searchResults.term !== searchTerm;
 
   // ==========================================
   // LOAD INBOX
@@ -226,8 +261,15 @@ export default function Messages() {
       return;
     }
 
+    if (inboxPollingRef.current) {
+      return;
+    }
+
+    inboxPollingRef.current = true;
+
     try {
       const data = await getConversations(token);
+
       setConversations(data);
       setInboxError("");
     } catch (error) {
@@ -235,12 +277,59 @@ export default function Messages() {
         error.message || "Unable to load inbox."
       );
     } finally {
+      inboxPollingRef.current = false;
       setLoadingInbox(false);
     }
   }, [token]);
 
+  // ==========================================
+  // AUTOMATICALLY REFRESH UNREAD MESSAGES
+  // ==========================================
   useEffect(() => {
+    let cancelled = false;
+
+    // Load conversations immediately.
     loadInbox();
+
+    async function refreshInbox() {
+      if (
+        cancelled ||
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+
+      await loadInbox();
+    }
+
+    // Check for new messages every 5 seconds.
+    const intervalId = window.setInterval(
+      refreshInbox,
+      REFRESH_INTERVAL_MS
+    );
+
+    // Refresh when the browser tab becomes visible.
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshInbox();
+      }
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      cancelled = true;
+
+      window.clearInterval(intervalId);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
   }, [loadInbox]);
 
   // ==========================================
@@ -249,6 +338,8 @@ export default function Messages() {
   const loadSelectedMessages = useCallback(
     async (conversationId) => {
       if (!token || !conversationId) return;
+
+      const requestedId = String(conversationId);
 
       setLoadingMessages(true);
       setMessageError("");
@@ -259,43 +350,177 @@ export default function Messages() {
           token
         );
 
+        // Ignore responses from a previous selection.
+        if (selectedIdRef.current !== requestedId) {
+          return;
+        }
+
         setActiveConversation(data.conversation);
         setMessages(data.messages);
 
-        // Only mark messages read after loading.
+        // Mark messages read only in the open chat.
         await markMessagesRead(
           conversationId,
           token
         );
 
-        // Refresh unread counts.
         await loadInbox();
       } catch (error) {
-        setMessageError(
-          error.message || "Unable to load messages."
-        );
+        if (selectedIdRef.current === requestedId) {
+          setMessageError(
+            error.message || "Unable to load messages."
+          );
+        }
       } finally {
-        setLoadingMessages(false);
+        if (selectedIdRef.current === requestedId) {
+          setLoadingMessages(false);
+        }
       }
     },
     [token, loadInbox]
   );
 
+  // ==========================================
+  // HANDLE CONVERSATION SELECTION
+  // ==========================================
   useEffect(() => {
     if (!selectedId) {
       setActiveConversation(null);
       setMessages([]);
+      setLoadingMessages(false);
       return;
     }
 
+    // Clear only when changing conversations.
     setActiveConversation(null);
     setMessages([]);
 
     loadSelectedMessages(selectedId);
   }, [selectedId, loadSelectedMessages]);
 
-  // Keep the newest message in view, or the message
-  // picked from search results.
+  // ==========================================
+  // AUTOMATICALLY REFRESH OPEN CONVERSATION
+  // ==========================================
+  useEffect(() => {
+    if (!selectedId || !token) {
+      return;
+    }
+
+    let cancelled = false;
+    let refreshing = false;
+
+    const conversationId = String(selectedId);
+
+    async function refreshSelectedConversation() {
+      if (
+        cancelled ||
+        refreshing ||
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+
+      refreshing = true;
+
+      try {
+        // Retrieve current conversation messages.
+        const data = await getMessages(
+          conversationId,
+          token
+        );
+
+        // Ignore results if the user changed chats.
+        if (
+          cancelled ||
+          selectedIdRef.current !== conversationId
+        ) {
+          return;
+        }
+
+        // Update the active conversation.
+        setActiveConversation(data.conversation);
+
+        // Update messages only if the content changed.
+        // Prevent unnecessary scrolling.
+        setMessages((previous) => {
+          const incoming = data.messages;
+
+          const unchanged =
+            previous.length === incoming.length &&
+            previous.every((message, index) => {
+              const next = incoming[index];
+
+              return (
+                String(message.id) ===
+                  String(next.id) &&
+                message.message_text ===
+                  next.message_text
+              );
+            });
+
+          return unchanged ? previous : incoming;
+        });
+
+        // Mark incoming messages as read only
+        // when this conversation is selected.
+        await markMessagesRead(
+          conversationId,
+          token
+        );
+
+        // Update unread counts in the sidebar.
+        if (
+          !cancelled &&
+          selectedIdRef.current === conversationId
+        ) {
+          await loadInbox();
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error(
+            "Automatic customer-host message refresh failed:",
+            error
+          );
+        }
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    // Refresh messages every 5 seconds.
+    const intervalId = window.setInterval(
+      refreshSelectedConversation,
+      REFRESH_INTERVAL_MS
+    );
+
+    // Refresh when returning to the browser tab.
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshSelectedConversation();
+      }
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    // Stop polling when switching chats or leaving.
+    return () => {
+      cancelled = true;
+
+      window.clearInterval(intervalId);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, [selectedId, token, loadInbox]);
+
+  // ==========================================
+  // SCROLL TO NEWEST MESSAGE OR SEARCH RESULT
+  // ==========================================
   useEffect(() => {
     const history = historyRef.current;
 
@@ -311,6 +536,7 @@ export default function Messages() {
           target.offsetTop -
           history.clientHeight / 2 +
           target.offsetHeight / 2;
+
         return;
       }
     }
@@ -319,7 +545,7 @@ export default function Messages() {
   }, [messages, loadingMessages, targetMessageId]);
 
   // ==========================================
-  // SEARCH MESSAGES (debounced)
+  // SEARCH MESSAGES
   // ==========================================
   useEffect(() => {
     if (!isSearching || !token) return;
@@ -346,7 +572,8 @@ export default function Messages() {
           setSearchResults({
             term: searchTerm,
             results: [],
-            error: error.message || "Search failed.",
+            error:
+              error.message || "Search failed.",
           });
         }
       }
@@ -358,18 +585,29 @@ export default function Messages() {
     };
   }, [isSearching, searchTerm, token]);
 
+  // ==========================================
+  // OPEN SEARCH
+  // ==========================================
   function openSearch() {
     setSearchOpen(true);
-    // Focus after the input renders.
-    setTimeout(() => searchInputRef.current?.focus(), 0);
+
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 0);
   }
 
+  // ==========================================
+  // CLOSE SEARCH
+  // ==========================================
   function closeSearch() {
     setSearchOpen(false);
     setSearchQuery("");
     setTargetMessageId(null);
   }
 
+  // ==========================================
+  // HANDLE SEARCH KEYBOARD SHORTCUT
+  // ==========================================
   function handleSearchKeyDown(event) {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -390,9 +628,7 @@ export default function Messages() {
     setDraft("");
     setSendError("");
 
-    // Replace instead of push, so switching conversations
-    // doesn't fill history: the browser's Back button leaves
-    // the inbox instead of stepping through past chats.
+    // Replace instead of pushing a history entry.
     setSearchParams(
       { conversation: String(id) },
       { replace: true }
@@ -407,7 +643,12 @@ export default function Messages() {
 
     const text = draft.trim();
 
-    if (!text || !selectedId || sending) {
+    if (
+      !text ||
+      !selectedId ||
+      sending ||
+      !activeConversation
+    ) {
       return;
     }
 
@@ -422,8 +663,10 @@ export default function Messages() {
         token
       );
 
+      // Clear draft only after successful sending.
       setDraft("");
 
+      // Show the sent message immediately.
       await loadSelectedMessages(selectedId);
     } catch (error) {
       setSendError(
@@ -434,7 +677,9 @@ export default function Messages() {
     }
   }
 
-  // Enter sends, Shift+Enter adds a new line.
+  // ==========================================
+  // ENTER SENDS / SHIFT+ENTER NEW LINE
+  // ==========================================
   function handleComposerKeyDown(event) {
     if (
       event.key === "Enter" &&
@@ -442,6 +687,7 @@ export default function Messages() {
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
+
       event.currentTarget.form?.requestSubmit();
     }
   }
@@ -457,7 +703,11 @@ export default function Messages() {
     return (
       <main className="messages-page">
         <div className="messages-empty messages-empty--page">
-          <MessageCircle size={40} aria-hidden="true" />
+          <MessageCircle
+            size={40}
+            aria-hidden="true"
+          />
+
           <h1>Messages</h1>
 
           <p>
@@ -465,7 +715,10 @@ export default function Messages() {
             to access messaging.
           </p>
 
-          <Link to="/login" className="primary-btn">
+          <Link
+            to="/login"
+            className="primary-btn"
+          >
             Go to Login
           </Link>
         </div>
@@ -473,13 +726,19 @@ export default function Messages() {
     );
   }
 
-  const currentConversation =
-    conversations.find(
-      (item) => String(item.id) === String(selectedId)
-    );
+  // ==========================================
+  // CURRENT CONVERSATION
+  // ==========================================
+  const currentConversation = conversations.find(
+    (item) =>
+      String(item.id) === String(selectedId)
+  );
 
   const otherPerson = currentConversation
-    ? getOtherPerson(currentConversation, user.role)
+    ? getOtherPerson(
+        currentConversation,
+        user.role
+      )
     : "";
 
   const composerDisabled =
@@ -488,25 +747,45 @@ export default function Messages() {
     !activeConversation ||
     !!messageError;
 
+  // ==========================================
+  // FILTER CONVERSATIONS FOR SEARCH
+  // ==========================================
   const matchingConversations = isSearching
     ? conversations.filter(
         (conversation) =>
           includesTerm(
-            getOtherPerson(conversation, user.role),
+            getOtherPerson(
+              conversation,
+              user.role
+            ),
             searchTerm
           ) ||
-          includesTerm(conversation.property_title, searchTerm) ||
-          includesTerm(conversation.last_message, searchTerm)
+          includesTerm(
+            conversation.property_title,
+            searchTerm
+          ) ||
+          includesTerm(
+            conversation.last_message,
+            searchTerm
+          )
       )
     : conversations;
 
+  // ==========================================
+  // RENDER CONVERSATION SIDEBAR ITEM
+  // ==========================================
   function renderConversation(conversation) {
     const selected =
-      String(conversation.id) === String(selectedId);
+      String(conversation.id) ===
+      String(selectedId);
 
-    const unread = Number(conversation.unread_count) || 0;
+    const unread =
+      Number(conversation.unread_count) || 0;
 
-    const name = getOtherPerson(conversation, user.role);
+    const name = getOtherPerson(
+      conversation,
+      user.role
+    );
 
     const lastFromMe =
       conversation.last_sender_id != null &&
@@ -528,17 +807,24 @@ export default function Messages() {
       .join(" ");
 
     const mark = (text) =>
-      isSearching ? highlightText(text, searchTerm) : text;
+      isSearching
+        ? highlightText(text, searchTerm)
+        : text;
 
     return (
       <button
         key={conversation.id}
         type="button"
         className={classes}
-        onClick={() => selectConversation(conversation.id)}
+        onClick={() =>
+          selectConversation(conversation.id)
+        }
         aria-pressed={selected}
       >
-        <span className="messages-avatar" aria-hidden="true">
+        <span
+          className="messages-avatar"
+          aria-hidden="true"
+        >
           {getInitial(name)}
         </span>
 
@@ -580,7 +866,7 @@ export default function Messages() {
   }
 
   // ==========================================
-  // RENDER
+  // RENDER PAGE
   // ==========================================
   return (
     <main className="messages-page">
@@ -601,22 +887,37 @@ export default function Messages() {
             <h2>Conversations</h2>
 
             <div className="messages-sidebar-actions">
+              {/* SEARCH BUTTON */}
               <button
                 type="button"
                 className={`messages-icon-btn${
                   searchOpen ? " is-active" : ""
                 }`}
-                onClick={searchOpen ? closeSearch : openSearch}
+                onClick={
+                  searchOpen
+                    ? closeSearch
+                    : openSearch
+                }
                 aria-label={
-                  searchOpen ? "Close search" : "Search messages"
+                  searchOpen
+                    ? "Close search"
+                    : "Search messages"
                 }
                 aria-expanded={searchOpen}
                 aria-controls="messagesSearch"
-                title={searchOpen ? "Close search" : "Search messages"}
+                title={
+                  searchOpen
+                    ? "Close search"
+                    : "Search messages"
+                }
               >
-                <Search size={16} aria-hidden="true" />
+                <Search
+                  size={16}
+                  aria-hidden="true"
+                />
               </button>
 
+              {/* MANUAL REFRESH BUTTON */}
               <button
                 type="button"
                 className="messages-icon-btn"
@@ -629,15 +930,21 @@ export default function Messages() {
                   size={16}
                   aria-hidden="true"
                   className={
-                    loadingInbox ? "is-spinning" : undefined
+                    loadingInbox
+                      ? "is-spinning"
+                      : undefined
                   }
                 />
               </button>
             </div>
           </div>
 
+          {/* SEARCH INPUT */}
           {searchOpen && (
-            <div className="messages-search" role="search">
+            <div
+              className="messages-search"
+              role="search"
+            >
               <Search
                 size={16}
                 aria-hidden="true"
@@ -650,7 +957,9 @@ export default function Messages() {
                 type="search"
                 value={searchQuery}
                 onChange={(event) =>
-                  setSearchQuery(event.target.value)
+                  setSearchQuery(
+                    event.target.value
+                  )
                 }
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Search keywords, names, listings..."
@@ -669,38 +978,52 @@ export default function Messages() {
                   }}
                   aria-label="Clear search"
                 >
-                  <X size={14} aria-hidden="true" />
+                  <X
+                    size={14}
+                    aria-hidden="true"
+                  />
                 </button>
               )}
             </div>
           )}
 
+          {/* CONVERSATION LIST */}
           <div className="conversation-list">
             {isSearching ? (
               <>
+                {/* MATCHING CONVERSATIONS */}
                 {matchingConversations.length > 0 && (
                   <>
                     <p className="search-section-label">
                       Conversations
                     </p>
 
-                    {matchingConversations.map(renderConversation)}
+                    {matchingConversations.map(
+                      renderConversation
+                    )}
                   </>
                 )}
 
+                {/* MESSAGE SEARCH RESULTS */}
                 <p className="search-section-label">
                   Messages
                 </p>
 
                 {searchPending && (
-                  <p className="messages-muted">Searching...</p>
-                )}
-
-                {!searchPending && searchResults.error && (
-                  <p role="alert" className="error-message">
-                    {searchResults.error}
+                  <p className="messages-muted">
+                    Searching...
                   </p>
                 )}
+
+                {!searchPending &&
+                  searchResults.error && (
+                    <p
+                      role="alert"
+                      className="error-message"
+                    >
+                      {searchResults.error}
+                    </p>
+                  )}
 
                 {!searchPending &&
                   !searchResults.error &&
@@ -716,9 +1039,11 @@ export default function Messages() {
                       result,
                       user.role
                     );
+
                     const fromMe =
                       String(result.sender_id) ===
                       String(user.id);
+
                     const active =
                       String(targetMessageId) ===
                       String(result.id);
@@ -728,7 +1053,9 @@ export default function Messages() {
                         key={result.id}
                         type="button"
                         className={`conversation-item search-result${
-                          active ? " is-active" : ""
+                          active
+                            ? " is-active"
+                            : ""
                         }`}
                         onClick={() =>
                           selectConversation(
@@ -751,7 +1078,9 @@ export default function Messages() {
                             </span>
 
                             <span className="conversation-time">
-                              {formatListTime(result.created_at)}
+                              {formatListTime(
+                                result.created_at
+                              )}
                             </span>
                           </span>
 
@@ -761,6 +1090,7 @@ export default function Messages() {
 
                           <span className="search-snippet">
                             {fromMe && "You: "}
+
                             {highlightText(
                               makeSnippet(
                                 result.message_text,
@@ -784,7 +1114,10 @@ export default function Messages() {
                   )}
 
                 {inboxError && (
-                  <p role="alert" className="error-message">
+                  <p
+                    role="alert"
+                    className="error-message"
+                  >
                     {inboxError}
                   </p>
                 )}
@@ -797,7 +1130,9 @@ export default function Messages() {
                     </p>
                   )}
 
-                {conversations.map(renderConversation)}
+                {conversations.map(
+                  renderConversation
+                )}
               </>
             )}
           </div>
@@ -809,7 +1144,11 @@ export default function Messages() {
         <section className="messages-chat-panel">
           {!selectedId ? (
             <div className="messages-empty">
-              <MessageCircle size={40} aria-hidden="true" />
+              <MessageCircle
+                size={40}
+                aria-hidden="true"
+              />
+
               <h2>Select a conversation</h2>
 
               <p>
@@ -849,7 +1188,9 @@ export default function Messages() {
                 </div>
               </header>
 
-              {/* MESSAGE HISTORY */}
+              {/* ==================================
+                  MESSAGE HISTORY
+              ================================== */}
               <div
                 ref={historyRef}
                 className="messages-history"
@@ -885,26 +1226,34 @@ export default function Messages() {
                       String(message.sender_id) ===
                       String(user.id);
 
-                    const date = toDate(message.created_at);
+                    const date = toDate(
+                      message.created_at
+                    );
+
                     const previous = toDate(
                       messages[index - 1]?.created_at
                     );
 
                     const showDivider =
                       date &&
-                      (!previous || !isSameDay(date, previous));
+                      (!previous ||
+                        !isSameDay(date, previous));
 
                     return (
                       <div
                         key={message.id}
                         className="chat-row-group"
                       >
+                        {/* DATE DIVIDER */}
                         {showDivider && (
                           <div className="chat-day-divider">
-                            <span>{formatDayLabel(date)}</span>
+                            <span>
+                              {formatDayLabel(date)}
+                            </span>
                           </div>
                         )}
 
+                        {/* MESSAGE */}
                         <article
                           data-message-id={message.id}
                           className={`chat-row ${
@@ -935,7 +1284,9 @@ export default function Messages() {
 
                           <time
                             className="chat-time"
-                            dateTime={message.created_at}
+                            dateTime={
+                              message.created_at
+                            }
                           >
                             {formatClockTime(
                               message.created_at
@@ -947,7 +1298,9 @@ export default function Messages() {
                   })}
               </div>
 
-              {/* SEND MESSAGE FORM */}
+              {/* ==================================
+                  SEND MESSAGE FORM
+              ================================== */}
               <form
                 onSubmit={handleSend}
                 className="chat-composer"
@@ -967,9 +1320,13 @@ export default function Messages() {
                     aria-label="Write a message"
                     value={draft}
                     onChange={(event) =>
-                      setDraft(event.target.value)
+                      setDraft(
+                        event.target.value
+                      )
                     }
-                    onKeyDown={handleComposerKeyDown}
+                    onKeyDown={
+                      handleComposerKeyDown
+                    }
                     placeholder="Write a message..."
                     maxLength={MAX_MESSAGE_LENGTH}
                     rows={1}
@@ -980,7 +1337,9 @@ export default function Messages() {
                     type="submit"
                     className="chat-send-btn"
                     aria-label={
-                      sending ? "Sending" : "Send message"
+                      sending
+                        ? "Sending"
+                        : "Send message"
                     }
                     title="Send (Enter)"
                     disabled={
@@ -1005,12 +1364,14 @@ export default function Messages() {
                   {draft.length >= SHOW_COUNTER_AT && (
                     <span
                       className={
-                        draft.length >= MAX_MESSAGE_LENGTH
+                        draft.length >=
+                        MAX_MESSAGE_LENGTH
                           ? "is-limit"
                           : undefined
                       }
                     >
-                      {draft.length}/{MAX_MESSAGE_LENGTH}
+                      {draft.length}/
+                      {MAX_MESSAGE_LENGTH}
                     </span>
                   )}
                 </div>
