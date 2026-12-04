@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  Hospital,
+  Pill,
+  School,
+  ShoppingCart,
+} from "lucide-react";
 import { getPropertyNearbyPlaces } from "../services/backendProperties";
 
-// Display order and labels for each category.
+// Display order, labels and icons for each category.
 const CATEGORIES = [
-  { key: "hospital", label: "Hospitals", icon: "🏥" },
-  { key: "pharmacy", label: "Pharmacies", icon: "💊" },
-  { key: "grocery", label: "Grocery Stores", icon: "🛒" },
-  { key: "school", label: "Schools", icon: "🏫" },
+  { key: "hospital", label: "Hospitals", Icon: Hospital },
+  { key: "pharmacy", label: "Pharmacies", Icon: Pill },
+  { key: "grocery", label: "Grocery stores", Icon: ShoppingCart },
+  { key: "school", label: "Schools", Icon: School },
 ];
 
 // While the backend is still looking places up,
@@ -16,6 +23,28 @@ const MAX_RETRIES = 6;
 
 const formatDistance = (miles) =>
   miles < 0.1 ? "< 0.1 mi" : `${Number(miles).toFixed(1)} mi`;
+
+// Rough travel time from the straight-line distance:
+// walking (~3 mph) up to a mile, driving (~25 mph) beyond.
+function formatTravelTime(miles) {
+  const distance = Number(miles);
+
+  if (!Number.isFinite(distance)) return "";
+
+  if (distance <= 1) {
+    return `~${Math.max(1, Math.round(distance * 20))} min walk`;
+  }
+
+  return `~${Math.max(1, Math.round(distance * 2.4))} min drive`;
+}
+
+function getMapsUrl(place) {
+  const query = [place.name, place.address].filter(Boolean).join(", ");
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    query
+  )}`;
+}
 
 // ==========================================
 // NEARBY PLACES
@@ -95,7 +124,10 @@ function NearbyPlaces({ propertyId }) {
       className="nearby-places"
       aria-labelledby="nearby-places-title"
     >
-      <h2 id="nearby-places-title">What's Nearby</h2>
+      <div className="nearby-places-header">
+        <h2 id="nearby-places-title">What's nearby</h2>
+        <p>Essentials within a short trip of this listing.</p>
+      </div>
 
       {message ? (
         <p className="map-note" role="status">
@@ -104,27 +136,54 @@ function NearbyPlaces({ propertyId }) {
       ) : (
         <>
           <div className="nearby-places-grid">
-            {groups.map((group) => (
-              <div key={group.key} className="nearby-places-group">
-                <h3>
-                  <span aria-hidden="true">{group.icon}</span>{" "}
-                  {group.label}
-                </h3>
+            {groups.map(({ key, label, Icon, places }) => (
+              <div
+                key={key}
+                className={`nearby-places-group nearby-places-group--${key}`}
+              >
+                <div className="nearby-group-header">
+                  <span className="nearby-group-icon" aria-hidden="true">
+                    <Icon size={20} />
+                  </span>
+                  <h3>{label}</h3>
+                  <span className="nearby-group-count">
+                    {places.length} {places.length === 1 ? "place" : "places"}
+                  </span>
+                </div>
 
                 <ul>
-                  {group.places.map((place) => (
+                  {places.map((place) => (
                     <li key={`${place.name}-${place.latitude}-${place.longitude}`}>
-                      <span className="nearby-place-name">
-                        {place.name}
-                        {place.address && (
-                          <span className="nearby-place-address">
-                            {place.address}
+                      <a
+                        className="nearby-place-link"
+                        href={getMapsUrl(place)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${place.name}, ${formatDistance(
+                          place.distanceMiles
+                        )} away (opens Google Maps)`}
+                      >
+                        <span className="nearby-place-text">
+                          <span className="nearby-place-name">
+                            {place.name}
+                            <ArrowUpRight
+                              size={14}
+                              className="nearby-place-arrow"
+                              aria-hidden="true"
+                            />
                           </span>
-                        )}
-                      </span>
-                      <span className="nearby-place-distance">
-                        {formatDistance(place.distanceMiles)}
-                      </span>
+                          {place.address && (
+                            <span className="nearby-place-address">
+                              {place.address}
+                            </span>
+                          )}
+                        </span>
+
+                        <span className="nearby-place-distance">
+                          <strong>{formatDistance(place.distanceMiles)}</strong>
+                          <span>{formatTravelTime(place.distanceMiles)}</span>
+                        </span>
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -132,8 +191,8 @@ function NearbyPlaces({ propertyId }) {
             ))}
           </div>
 
-          <p className="map-note">
-            Distances are straight-line from the listing.
+          <p className="map-note nearby-places-note">
+            Distances and times are estimated in a straight line from the listing.
           </p>
         </>
       )}

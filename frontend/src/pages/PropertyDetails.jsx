@@ -1,6 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import confetti from "canvas-confetti";
+import {
+  AirVent,
+  Bath,
+  Bike,
+  Car,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Coffee,
+  CookingPot,
+  DoorOpen,
+  Dumbbell,
+  Flame,
+  Laptop,
+  LayoutGrid,
+  MessageCircle,
+  Mountain,
+  PawPrint,
+  Share,
+  Star,
+  Trees,
+  Tv,
+  WashingMachine,
+  Waves,
+  Wifi,
+  X,
+} from "lucide-react";
 
 // ==========================================
 // AUTHENTICATION
@@ -33,8 +61,8 @@ import PropertyMap from "../components/PropertyMap";
 import NearbyPlaces from "../components/NearbyPlaces";
 import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
-import BookedTodayBadge from "../components/BookedTodayBadge";
 import { formatLocation } from "../utils/address";
+import { getListingPhotos } from "../utils/photos";
 import {
   formatLongDate,
   formatStayRange,
@@ -77,9 +105,13 @@ function calculateNights(checkIn, checkOut) {
 // HELPER: FORMAT PRICE
 // ==========================================
 function formatPrice(value) {
-  return Number(value || 0).toLocaleString("en-US", {
+  const amount = Number(value || 0);
+
+  // "$69" for whole dollars, "$69.50" otherwise.
+  return amount.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   });
 }
 
@@ -154,6 +186,286 @@ function RatingStars({ rating, size = "20px" }) {
 }
 
 // ==========================================
+// HELPER: FORMAT "15:00:00" AS "3:00 PM"
+// ==========================================
+function formatTimeOfDay(value) {
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value || ""));
+
+  if (!match) return "";
+
+  const hours = Number(match[1]);
+  const suffix = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 || 12;
+
+  return `${hour12}:${match[2]} ${suffix}`;
+}
+
+// ==========================================
+// HELPER: PICK AN ICON FOR AN AMENITY
+// ==========================================
+const AMENITY_ICONS = [
+  [/wi-?fi|internet/i, Wifi],
+  [/kitchen|grill|dining/i, CookingPot],
+  [/parking|garage|ev charger/i, Car],
+  [/pool|beach|ocean|lake|water|kayak|canoe|snorkel/i, Waves],
+  [/air condition/i, AirVent],
+  [/washer|dryer|laundry/i, WashingMachine],
+  [/tv|arcade|game/i, Tv],
+  [/fire|heating|wood stove/i, Flame],
+  [/workspace|desk/i, Laptop],
+  [/pet/i, PawPrint],
+  [/hot tub|bath|shower/i, Bath],
+  [/coffee|breakfast/i, Coffee],
+  [/gym/i, Dumbbell],
+  [/bike|bicycle/i, Bike],
+  [/mountain|hiking|ski|desert/i, Mountain],
+  [/garden|forest|backyard|meadow|countryside|patio|deck|porch/i, Trees],
+];
+
+function getAmenityIcon(amenity) {
+  const name = String(amenity);
+  const match = AMENITY_ICONS.find(([pattern]) =>
+    pattern.test(name)
+  );
+
+  return match ? match[1] : Check;
+}
+
+// ==========================================
+// COMPONENT: LAUREL (GUEST FAVORITE BADGE)
+// ==========================================
+function Laurel({ flip = false }) {
+  return (
+    <svg
+      viewBox="0 0 20 36"
+      width="20"
+      height="36"
+      aria-hidden="true"
+      className="pd-laurel"
+      style={flip ? { transform: "scaleX(-1)" } : undefined}
+    >
+      <path
+        d="M15 34 C 6 29, 3 17, 9 3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      {[
+        [7.5, 28, -50],
+        [5, 21, -25],
+        [4.8, 14, 0],
+        [6.5, 8, 20],
+        [11.5, 30.5, 40],
+        [9.5, 23.5, 55],
+        [9, 16, 70],
+      ].map(([cx, cy, angle]) => (
+        <ellipse
+          key={`${cx}-${cy}`}
+          cx={cx}
+          cy={cy}
+          rx="1.9"
+          ry="3.6"
+          fill="currentColor"
+          transform={`rotate(${angle} ${cx} ${cy})`}
+        />
+      ))}
+    </svg>
+  );
+}
+
+// ==========================================
+// COMPONENT: PHOTO GRID
+// One large photo plus four smaller tiles.
+// Listings with fewer than five photos fill
+// the spare tiles with close-ups of their
+// photos. Any tile opens the photo viewer.
+// ==========================================
+const DETAIL_CROPS = [
+  "20% 25%",
+  "80% 25%",
+  "25% 80%",
+  "80% 80%",
+];
+
+function PhotoGrid({ photos, title, onOpen }) {
+  if (photos.length === 0) {
+    return (
+      <div className="pd-photo-grid is-empty">
+        <span>Photos coming soon</span>
+      </div>
+    );
+  }
+
+  const tiles = DETAIL_CROPS.map((position, slot) => {
+    const index = slot + 1;
+
+    if (index < photos.length) {
+      return { index, url: photos[index], crop: null };
+    }
+
+    // Not enough photos: zoom into one we have.
+    return {
+      index: slot % photos.length,
+      url: photos[slot % photos.length],
+      crop: position,
+    };
+  });
+
+  return (
+    <div className="pd-photo-grid">
+      <button
+        type="button"
+        className="pd-photo-cell pd-photo-main"
+        onClick={() => onOpen(0)}
+        aria-label={`Open photo 1 of ${photos.length}`}
+      >
+        <img src={photos[0]} alt={title} className="pd-photo" />
+      </button>
+
+      {tiles.map(({ index, url, crop }, slot) => (
+        <button
+          type="button"
+          key={slot}
+          className={`pd-photo-cell pd-photo-detail${crop ? " is-crop" : ""}`}
+          onClick={() => onOpen(index)}
+          tabIndex={crop ? -1 : undefined}
+          aria-hidden={crop ? "true" : undefined}
+          aria-label={crop ? undefined : `Open photo ${index + 1} of ${photos.length}`}
+        >
+          <img
+            src={url}
+            alt=""
+            className="pd-photo"
+            style={
+              crop
+                ? { objectPosition: crop, transformOrigin: crop }
+                : undefined
+            }
+          />
+        </button>
+      ))}
+
+      {photos.length > 1 && (
+        <button
+          type="button"
+          className="pd-show-all"
+          onClick={() => onOpen(0)}
+        >
+          <LayoutGrid size={16} aria-hidden="true" />
+          Show all {photos.length} photos
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// COMPONENT: PHOTO VIEWER
+// Full-screen photos with arrow keys and Esc.
+// ==========================================
+function PhotoViewer({ photos, title, index, onChange, onClose }) {
+  const closeRef = useRef(null);
+  const count = photos.length;
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight") onChange((index + 1) % count);
+      if (event.key === "ArrowLeft") onChange((index - 1 + count) % count);
+    }
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [index, count, onChange, onClose]);
+
+  return (
+    <div
+      className="pd-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Photos of ${title}`}
+    >
+      <div className="pd-viewer-bar">
+        <button
+          ref={closeRef}
+          type="button"
+          className="pd-viewer-close"
+          onClick={onClose}
+          aria-label="Close photos"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+
+        <span className="pd-viewer-count" aria-live="polite">
+          {index + 1} / {count}
+        </span>
+      </div>
+
+      <div className="pd-viewer-stage">
+        {count > 1 && (
+          <button
+            type="button"
+            className="pd-viewer-nav"
+            onClick={() => onChange((index - 1 + count) % count)}
+            aria-label="Previous photo"
+          >
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+        )}
+
+        <img
+          src={photos[index]}
+          alt={`${title}, photo ${index + 1} of ${count}`}
+          className="pd-viewer-photo"
+        />
+
+        {count > 1 && (
+          <button
+            type="button"
+            className="pd-viewer-nav"
+            onClick={() => onChange((index + 1) % count)}
+            aria-label="Next photo"
+          >
+            <ChevronRight size={22} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {count > 1 && (
+        <div className="pd-viewer-strip">
+          {photos.map((url, i) => (
+            <button
+              type="button"
+              key={url}
+              className={i === index ? "is-active" : ""}
+              onClick={() => onChange(i)}
+              aria-label={`Show photo ${i + 1}`}
+              aria-current={i === index ? "true" : undefined}
+            >
+              <img src={url} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
 // HELPER: CELEBRATE SUCCESSFUL BOOKING
 // ==========================================
 // Confetti only appears when the backend
@@ -214,6 +526,9 @@ export default function PropertyDetails() {
   // ==========================================
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Index of the photo open in the viewer.
+  const [viewerIndex, setViewerIndex] = useState(null);
   const [propertyError, setPropertyError] =
     useState("");
 
@@ -279,6 +594,9 @@ export default function PropertyDetails() {
 
   const [contactError, setContactError] =
     useState("");
+
+  // "Link copied" feedback for the Share button.
+  const [shareStatus, setShareStatus] = useState("");
 
   // ==========================================
   // LOAD PROPERTY FROM POSTGRESQL
@@ -690,8 +1008,32 @@ export default function PropertyDetails() {
   }
 
   // ==========================================
+  // SHARE LISTING
+  // ==========================================
+  async function handleShare() {
+    const url = window.location.href;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: property?.title, url });
+        return;
+      }
+
+      await navigator.clipboard.writeText(url);
+      setShareStatus("Link copied");
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      setShareStatus("Couldn't copy link");
+    }
+
+    window.setTimeout(() => setShareStatus(""), 2000);
+  }
+
+  // ==========================================
   // LOADING STATE
   // ==========================================
+  const photos = getListingPhotos(property);
+
   if (loading) {
     return (
       <main className="details-page">
@@ -727,79 +1069,71 @@ export default function PropertyDetails() {
   }
 
   // ==========================================
+  // DISPLAY VALUES
+  // ==========================================
+  const location = formatLocation(property);
+  const bookedToday = Number(property.booked_today) || 0;
+  const bedrooms = Number(property.bedrooms) || 1;
+  const isGuestFavorite =
+    totalReviews > 0 && averageRating >= 4.8;
+  const ratingLabel = Number.isInteger(averageRating)
+    ? averageRating.toFixed(1)
+    : String(Number(averageRating.toFixed(2)));
+  const reviewsLabel = `${totalReviews} ${
+    totalReviews === 1 ? "review" : "reviews"
+  }`;
+  const checkInTime = formatTimeOfDay(property.check_in_time);
+  const checkOutTime = formatTimeOfDay(property.check_out_time);
+  const hasMap =
+    isGoogleMapsEnabled() && getPropertyPosition(property);
+
+  // ==========================================
   // RENDER PROPERTY DETAILS
   // ==========================================
   return (
     <main className="property-details-page">
 
       {/* ======================================
-          BACK BUTTON
+          TITLE ROW: NAME + SHARE / SAVE
       ====================================== */}
-      <button
-        type="button"
-        onClick={() => navigate("/")}
-        className="back-button"
-      >
-        ← Back to Properties
-      </button>
-
-      {/* ======================================
-          PROPERTY TITLE
-      ====================================== */}
-      <div className="property-title-bar">
+      <header className="pd-title-row">
         <h1>{property.title}</h1>
 
-        <WishlistButton
-          property={property}
-          variant="inline"
-        />
-      </div>
+        <div className="pd-title-actions">
+          <button
+            type="button"
+            className="pd-text-btn"
+            onClick={handleShare}
+          >
+            <Share size={16} aria-hidden="true" />
+            <span>{shareStatus || "Share"}</span>
+          </button>
 
-      {/* PROPERTY LOCATION */}
-      <p className="property-location">
-        {formatLocation(property, {
-          withZip: true,
-        })}
-      </p>
-
-      {/* BOOKINGS MADE TODAY */}
-      <BookedTodayBadge
-        count={property.booked_today}
-        className="booked-today--details"
-      />
+          <WishlistButton
+            property={property}
+            variant="inline"
+          />
+        </div>
+      </header>
 
       {/* ======================================
-          PROPERTY RATING SUMMARY
+          PHOTO GRID
       ====================================== */}
-      {!reviewsLoading &&
-        !reviewsError &&
-        totalReviews > 0 && (
-          <div
-            className="property-rating-summary"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "10px",
-              marginBottom: "20px",
-            }}
-          >
-            <RatingStars
-              rating={averageRating}
-            />
+      <PhotoGrid
+        photos={photos}
+        title={property.title}
+        onOpen={setViewerIndex}
+      />
 
-            <strong>
-              {averageRating.toFixed(1)}
-            </strong>
-
-            <span>
-              ({totalReviews}{" "}
-              {totalReviews === 1
-                ? "review"
-                : "reviews"})
-            </span>
-          </div>
-        )}
+      {viewerIndex !== null && photos.length > 0 && (
+        <PhotoViewer
+          photos={photos}
+          title={property.title}
+          index={viewerIndex}
+          onChange={setViewerIndex}
+          onClose={() => setViewerIndex(null)}
+        />
+      )}
 
       <div className="property-details-layout">
 
@@ -808,281 +1142,142 @@ export default function PropertyDetails() {
         ================================== */}
         <div className="property-details-content">
 
-          {/* PROPERTY IMAGE */}
-          {property.image_url ? (
-            <img
-              src={property.image_url}
-              alt={property.title}
-              className="property-details-image"
-            />
-          ) : (
-            <div
-              className="property-details-image"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: "240px",
-                background: "var(--surface-muted)",
-                borderRadius: "12px",
-                color: "var(--text-muted)",
-              }}
-            >
-              Property image coming soon
-            </div>
-          )}
+          {/* SUMMARY */}
+          <section className="pd-summary">
+            <h2>Entire place in {location}</h2>
 
-          {/* ==================================
-              DESCRIPTION
-          ================================== */}
-          <h2>About This Property</h2>
-
-          <p>
-            {property.description ||
-              `Enjoy your stay at ${property.title}, located in ${formatLocation(
-                property
-              )}.`}
-          </p>
-
-          {/* PROPERTY CAPACITY */}
-          <div className="property-details-info">
-            <p>
-              <strong>Guests:</strong> Up to{" "}
-              {maxGuests}
+            <p className="pd-summary-facts">
+              {maxGuests}{" "}
+              {maxGuests === 1 ? "guest" : "guests"}
+              {" · "}
+              {bedrooms}{" "}
+              {bedrooms === 1 ? "bedroom" : "bedrooms"}
+              {amenities.length > 0 && (
+                <>
+                  {" · "}
+                  {amenities.length}{" "}
+                  {amenities.length === 1
+                    ? "amenity"
+                    : "amenities"}
+                </>
+              )}
             </p>
 
-            <p>
-              <strong>Bedrooms:</strong>{" "}
-              {property.bedrooms ?? 1}
-            </p>
-          </div>
-
-          {/* ==================================
-              AMENITIES
-          ================================== */}
-          <h2>Amenities</h2>
-
-          {amenities.length > 0 ? (
-            <div className="property-amenities">
-              {amenities.map((amenity, index) => (
-                <span
-                  key={index}
-                  className="amenity-tag"
+            {!reviewsLoading && !reviewsError && (
+              isGuestFavorite ? (
+                <a
+                  href="#guest-reviews-title"
+                  className="pd-favorite-box"
                 >
-                  {String(amenity)}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p>No amenities listed.</p>
-          )}
-
-          {/* ==================================
-              GOOGLE MAPS INTEGRATION
-          ================================== */}
-          {isGoogleMapsEnabled() &&
-            getPropertyPosition(property) && (
-              <>
-                <h2>Where You'll Be</h2>
-
-                <PropertyMap
-                  properties={[property]}
-                  approximate
-                  className="property-map property-map-small"
-                />
-
-                <p className="map-note">
-                  The map shows the approximate
-                  area.
-                </p>
-              </>
-            )}
-
-          {/* ==================================
-              WEATHER FOR THE STAY
-          ================================== */}
-          {getPropertyPosition(property) && (
-            <WeatherForStay
-              propertyId={property.id}
-              start={
-                stayDatesValid ? checkIn : null
-              }
-              end={
-                stayDatesValid ? checkOut : null
-              }
-            />
-          )}
-
-          {/* ==================================
-              NEARBY PLACES
-          ================================== */}
-          <NearbyPlaces
-            key={property.id}
-            propertyId={property.id}
-          />
-
-          {/* ==================================
-              GUEST REVIEWS AND RATINGS
-          ================================== */}
-          <section
-            className="property-reviews-section"
-            aria-labelledby="guest-reviews-title"
-            style={{
-              marginTop: "32px",
-            }}
-          >
-            <h2 id="guest-reviews-title">
-              Guest Reviews
-            </h2>
-
-            {reviewsLoading ? (
-              <p role="status">
-                Loading reviews...
-              </p>
-            ) : reviewsError ? (
-              <p
-                role="alert"
-                className="error-message"
-              >
-                {reviewsError}
-              </p>
-            ) : totalReviews === 0 ? (
-              <div
-                className="empty-reviews"
-                style={{
-                  padding: "18px",
-                  border: "1px solid var(--border)",
-                  borderRadius: "12px",
-                }}
-              >
-                <p>No reviews yet.</p>
-
-                <p>
-                  Be the first guest to review
-                  this property after completing
-                  a stay.
-                </p>
-              </div>
-            ) : (
-              <>
-                {/* AVERAGE RATING */}
-                <div
-                  className="reviews-overview"
-                  style={{
-                    padding: "16px",
-                    border: "1px solid var(--border)",
-                    borderRadius: "12px",
-                    marginBottom: "20px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: "10px",
-                    }}
-                  >
-                    <RatingStars
-                      rating={averageRating}
-                      size="26px"
-                    />
-
-                    <strong
-                      style={{
-                        fontSize: "24px",
-                      }}
-                    >
-                      {averageRating.toFixed(1)}
-                      {" "}/ 5
-                    </strong>
+                  <div className="pd-favorite-badge">
+                    <Laurel />
+                    <span>
+                      Guest
+                      <br />
+                      favorite
+                    </span>
+                    <Laurel flip />
                   </div>
 
-                  <p>
-                    Based on {totalReviews}{" "}
-                    {totalReviews === 1
-                      ? "guest review"
-                      : "guest reviews"}
+                  <p className="pd-favorite-text">
+                    One of the most loved homes on
+                    Insane Stays, according to guests
                   </p>
+
+                  <div className="pd-favorite-stat">
+                    <strong>{ratingLabel}</strong>
+                    <RatingStars
+                      rating={averageRating}
+                      size="11px"
+                    />
+                  </div>
+
+                  <div className="pd-favorite-stat">
+                    <strong>{totalReviews}</strong>
+                    <span>
+                      {totalReviews === 1
+                        ? "Review"
+                        : "Reviews"}
+                    </span>
+                  </div>
+                </a>
+              ) : (
+                <p className="pd-rating-line">
+                  <Star
+                    size={15}
+                    fill="currentColor"
+                    aria-hidden="true"
+                  />
+                  {totalReviews > 0 ? (
+                    <>
+                      <strong>{ratingLabel}</strong>
+                      <span aria-hidden="true">·</span>
+                      <a href="#guest-reviews-title">
+                        {reviewsLabel}
+                      </a>
+                    </>
+                  ) : (
+                    <strong>New</strong>
+                  )}
+                </p>
+              )
+            )}
+          </section>
+
+          {/* STAY HIGHLIGHTS */}
+          {(checkInTime || checkOutTime) && (
+            <section className="pd-section pd-highlights">
+              {checkInTime && (
+                <div className="pd-highlight">
+                  <DoorOpen size={24} aria-hidden="true" />
+                  <div>
+                    <strong>Check-in after {checkInTime}</strong>
+                    <p>Arrive any time after check-in opens.</p>
+                  </div>
                 </div>
+              )}
 
-                {/* INDIVIDUAL REVIEWS */}
-                <div
-                  className="reviews-list"
-                  style={{
-                    display: "grid",
-                    gap: "16px",
-                  }}
-                >
-                  {reviews.map((review) => (
-                    <article
-                      key={review.id}
-                      className="guest-review-card"
-                      style={{
-                        border: "1px solid var(--border)",
-                        borderRadius: "12px",
-                        padding: "18px",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent:
-                            "space-between",
-                          alignItems:
-                            "flex-start",
-                          flexWrap: "wrap",
-                          gap: "10px",
-                        }}
-                      >
-                        <div>
-                          <strong>
-                            {review.customer_name ||
-                              "Guest"}
-                          </strong>
-
-                          <p
-                            style={{
-                              margin: "6px 0",
-                            }}
-                          >
-                            <RatingStars
-                              rating={
-                                review.rating
-                              }
-                            />
-                          </p>
-                        </div>
-
-                        <small>
-                          {formatReviewDate(
-                            review.created_at
-                          )}
-                        </small>
-                      </div>
-
-                      <p
-                        style={{
-                          marginTop: "12px",
-                          whiteSpace: "pre-wrap",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {review.comment}
-                      </p>
-
-                      <small
-                        style={{
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        Review from a completed
-                        booking
-                      </small>
-                    </article>
-                  ))}
+              {checkOutTime && (
+                <div className="pd-highlight">
+                  <Clock size={24} aria-hidden="true" />
+                  <div>
+                    <strong>Checkout before {checkOutTime}</strong>
+                    <p>Stays can be booked for up to 14 nights.</p>
+                  </div>
                 </div>
-              </>
+              )}
+            </section>
+          )}
+
+          {/* DESCRIPTION */}
+          <section className="pd-section">
+            <h2>About this place</h2>
+
+            <p className="pd-description">
+              {property.description ||
+                `Enjoy your stay at ${property.title}, located in ${location}.`}
+            </p>
+          </section>
+
+          {/* AMENITIES */}
+          <section className="pd-section">
+            <h2>What this place offers</h2>
+
+            {amenities.length > 0 ? (
+              <ul className="pd-amenities">
+                {amenities.map((amenity, index) => {
+                  const Icon = getAmenityIcon(amenity);
+
+                  return (
+                    <li key={`${amenity}-${index}`}>
+                      <Icon size={24} aria-hidden="true" />
+                      <span>{String(amenity)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="pd-muted">No amenities listed.</p>
             )}
           </section>
         </div>
@@ -1090,136 +1285,114 @@ export default function PropertyDetails() {
         {/* ==================================
             BOOKING SECTION
         ================================== */}
-        <div className="property-booking-section">
+        <aside className="property-booking-section">
+          {bookedToday > 0 && (
+            <div className="pd-callout">
+              <Flame size={26} aria-hidden="true" />
+              <p>
+                <strong>Popular stay!</strong> Booked{" "}
+                {bookedToday}{" "}
+                {bookedToday === 1 ? "time" : "times"} today
+              </p>
+            </div>
+          )}
+
           <div className="property-booking-card">
 
-            {/* PRICE PER NIGHT */}
-            <h2>
-              {formatPrice(price)}{" "}
-              <span>/ night</span>
-            </h2>
+            {/* PRICE */}
+            <p className="pd-price">
+              {validNights ? (
+                <>
+                  <strong className="pd-price-total">
+                    {formatPrice(total)}
+                  </strong>{" "}
+                  for {nights}{" "}
+                  {nights === 1 ? "night" : "nights"}
+                </>
+              ) : (
+                <>
+                  <strong>{formatPrice(price)}</strong> night
+                </>
+              )}
+            </p>
 
             <form onSubmit={handleBooking}>
 
-              {/* ==================================
-                  CHECK-IN AND CHECK-OUT
-              ================================== */}
-              <div className="booking-date-fields">
-                <div>
-                  <label htmlFor="checkIn">
-                    Check-in
+              {/* DATES + GUESTS */}
+              <div className="pd-booking-box">
+                <div className="pd-booking-dates">
+                  <label
+                    className="pd-booking-cell"
+                    htmlFor="checkIn"
+                  >
+                    <span>Check-in</span>
+                    <input
+                      id="checkIn"
+                      type="date"
+                      min={firstCheckIn}
+                      max={lastCheckOut}
+                      value={checkIn}
+                      onChange={(event) => {
+                        setCheckIn(event.target.value);
+                        setAvailability(null);
+                        setError("");
+                      }}
+                      disabled={bookingLoading}
+                      required
+                    />
                   </label>
 
-                  <input
-                    id="checkIn"
-                    type="date"
-                    min={firstCheckIn}
-                    max={lastCheckOut}
-                    value={checkIn}
+                  <label
+                    className="pd-booking-cell"
+                    htmlFor="checkOut"
+                  >
+                    <span>Checkout</span>
+                    <input
+                      id="checkOut"
+                      type="date"
+                      min={checkIn || firstCheckIn}
+                      max={lastCheckOut}
+                      value={checkOut}
+                      onChange={(event) => {
+                        setCheckOut(event.target.value);
+                        setAvailability(null);
+                        setError("");
+                      }}
+                      disabled={bookingLoading}
+                      required
+                    />
+                  </label>
+                </div>
+
+                <label
+                  className="pd-booking-cell"
+                  htmlFor="guests"
+                >
+                  <span>Guests</span>
+                  <select
+                    id="guests"
+                    value={guests}
                     onChange={(event) => {
-                      setCheckIn(
-                        event.target.value
-                      );
+                      setGuests(Number(event.target.value));
                       setAvailability(null);
                       setError("");
                     }}
                     disabled={bookingLoading}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="checkOut">
-                    Check-out
-                  </label>
-
-                  <input
-                    id="checkOut"
-                    type="date"
-                    min={checkIn || firstCheckIn}
-                    max={lastCheckOut}
-                    value={checkOut}
-                    onChange={(event) => {
-                      setCheckOut(
-                        event.target.value
-                      );
-                      setAvailability(null);
-                      setError("");
-                    }}
-                    disabled={bookingLoading}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* ==================================
-                  NUMBER OF GUESTS
-              ================================== */}
-              <div className="booking-guests-field">
-                <label htmlFor="guests">
-                  Guests
+                  >
+                    {Array.from(
+                      { length: maxGuests },
+                      (_, index) => index + 1
+                    ).map((number) => (
+                      <option key={number} value={number}>
+                        {number}{" "}
+                        {number === 1 ? "guest" : "guests"}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-
-                <select
-                  id="guests"
-                  value={guests}
-                  onChange={(event) => {
-                    setGuests(
-                      Number(event.target.value)
-                    );
-                    setAvailability(null);
-                    setError("");
-                  }}
-                  disabled={bookingLoading}
-                >
-                  {Array.from(
-                    { length: maxGuests },
-                    (_, index) => index + 1
-                  ).map((number) => (
-                    <option
-                      key={number}
-                      value={number}
-                    >
-                      {number}{" "}
-                      {number === 1
-                        ? "guest"
-                        : "guests"}
-                    </option>
-                  ))}
-                </select>
               </div>
 
-              {/* ==================================
-                  VALIDATE DATES
-              ================================== */}
-              <button
-                type="button"
-                onClick={handleCheckAvailability}
-                className="check-availability-btn"
-                disabled={bookingLoading}
-              >
-                {scheduleLoading
-                  ? "Checking..."
-                  : "Check Availability"}
-              </button>
-
-              {/* VALIDATION MESSAGE */}
-              {availability && (
-                <p
-                  className={
-                    availability.available === false
-                      ? "availability-error"
-                      : "availability-success"
-                  }
-                  role="status"
-                >
-                  {availability.message}
-                </p>
-              )}
-
-              {/* ==================================
-                  LIVE AVAILABILITY
-              ================================== */}
+              {/* LIVE AVAILABILITY FOR THE CHOSEN DATES */}
               {stayCheck && (
                 <p
                   className={
@@ -1242,9 +1415,7 @@ export default function PropertyDetails() {
                 </p>
               )}
 
-              {/* ==================================
-                  RECOMMENDED DATES
-              ================================== */}
+              {/* RECOMMENDED DATES */}
               {suggestions.length > 0 && (
                 <div className="date-suggestions">
                   <p className="date-suggestions-title">
@@ -1284,6 +1455,83 @@ export default function PropertyDetails() {
                   </p>
                 )}
 
+              {/* RESERVE */}
+              <button
+                type="submit"
+                className="book-now-btn"
+                disabled={bookingLoading || datesUnavailable}
+              >
+                {bookingSuccess
+                  ? "Booking confirmed!"
+                  : bookingLoading
+                  ? "Processing reservation..."
+                  : "Reserve"}
+              </button>
+
+              <p className="pd-not-charged">
+                You won't be charged yet
+              </p>
+
+              <button
+                type="button"
+                onClick={handleCheckAvailability}
+                className="pd-check-dates"
+                disabled={bookingLoading}
+              >
+                {scheduleLoading ? "Checking..." : "Check availability"}
+              </button>
+
+              {availability && (
+                <p
+                  className={
+                    availability.available === false
+                      ? "availability-error"
+                      : "availability-success"
+                  }
+                  role="status"
+                >
+                  {availability.message}
+                </p>
+              )}
+
+              {bookingSuccess && (
+                <div
+                  className="pd-booking-success"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <strong>🎉 Booking confirmed!</strong>
+                  <p>
+                    Your reservation was successful.
+                    Opening My Bookings...
+                  </p>
+                </div>
+              )}
+
+              {error && (
+                <p className="availability-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              {/* PRICE BREAKDOWN */}
+              {validNights && (
+                <div className="booking-price-summary">
+                  <div className="booking-price-row">
+                    <span>
+                      {formatPrice(price)} × {nights}{" "}
+                      {nights === 1 ? "night" : "nights"}
+                    </span>
+                    <span>{formatPrice(total)}</span>
+                  </div>
+
+                  <div className="booking-price-row is-total">
+                    <span>Total</span>
+                    <span>{formatPrice(total)}</span>
+                  </div>
+                </div>
+              )}
+
               {/* BOOKED DATES AND HOST WINDOW */}
               {schedule && (bookedRanges.length > 0 || schedule.availableFrom || schedule.availableTo) && (
                 <div className="booked-dates">
@@ -1319,155 +1567,141 @@ export default function PropertyDetails() {
                   )}
                 </div>
               )}
-
-              {/* ==================================
-                  BOOKING SUCCESS MESSAGE
-              ================================== */}
-              {bookingSuccess && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  style={{
-                    padding: "18px",
-                    marginTop: "16px",
-                    marginBottom: "16px",
-                    borderRadius: "12px",
-                    backgroundColor: "var(--success-bg)",
-                    border: "1px solid var(--success-border)",
-                    color: "var(--success-text)",
-                    textAlign: "center",
-                  }}
-                >
-                  <h3
-                    style={{
-                      margin: "0 0 8px",
-                    }}
-                  >
-                    🎉 Booking Confirmed!
-                  </h3>
-
-                  <p style={{ margin: 0 }}>
-                    Your reservation was
-                    successful. Opening My
-                    Bookings...
-                  </p>
-                </div>
-              )}
-
-              {/* BOOKING ERROR */}
-              {error && (
-                <p
-                  className="availability-error"
-                  role="alert"
-                >
-                  {error}
-                </p>
-              )}
-
-              {/* ==================================
-                  PRICE BREAKDOWN
-              ================================== */}
-              {validNights && (
-                <div className="booking-price-summary">
-                  <p>
-                    {formatPrice(price)} ×{" "}
-                    {nights}{" "}
-                    {nights === 1
-                      ? "night"
-                      : "nights"}
-                  </p>
-
-                  <h3>
-                    Total: {formatPrice(total)}
-                  </h3>
-                </div>
-              )}
-
-              {/* ==================================
-                  RESERVE BUTTON
-              ================================== */}
-              <button
-                type="submit"
-                className="book-now-btn"
-                disabled={bookingLoading || datesUnavailable}
-              >
-                {bookingSuccess
-                  ? "Booking Confirmed!"
-                  : bookingLoading
-                  ? "Processing reservation..."
-                  : "Reserve Now"}
-              </button>
-
-              <p className="booking-note">
-                Maximum stay: 14 nights.
-              </p>
-
-              <p className="booking-note">
-                Availability and final price are
-                confirmed by the backend.
-              </p>
             </form>
+          </div>
 
-            {/* ==================================
-                CONTACT HOST BUTTON
-            ================================== */}
-            {(!user || user.role === "customer") && (
-              <div
-                className="contact-host-section"
-                style={{
-                  marginTop: "20px",
-                  paddingTop: "18px",
-                  borderTop: "1px solid var(--border)",
-                }}
+          {/* CONTACT HOST */}
+          {(!user || user.role === "customer") && (
+            <div className="contact-host-section">
+              <button
+                type="button"
+                onClick={handleContactHost}
+                disabled={contactingHost}
+                className="pd-text-btn"
               >
-                <button
-                  type="button"
-                  onClick={handleContactHost}
-                  disabled={contactingHost}
-                  className="outline-btn"
-                  style={{
-                    width: "100%",
-                    padding: "12px 16px",
-                    fontSize: "15px",
-                    fontWeight: 600,
-                    cursor: contactingHost
-                      ? "wait"
-                      : "pointer",
-                  }}
-                >
+                <MessageCircle size={16} aria-hidden="true" />
+                <span>
                   {contactingHost
                     ? "Opening conversation..."
-                    : "✉ Contact Host"}
-                </button>
+                    : "Message the host"}
+                </span>
+              </button>
 
-                <p
-                  style={{
-                    marginTop: "10px",
-                    fontSize: "13px",
-                    color: "var(--text-muted)",
-                    textAlign: "center",
-                  }}
-                >
-                  Have a question? Message the
-                  host before booking.
+              {contactError && (
+                <p role="alert" className="error-message">
+                  {contactError}
                 </p>
-
-                {contactError && (
-                  <p
-                    role="alert"
-                    className="error-message"
-                    style={{
-                      marginTop: "12px",
-                    }}
-                  >
-                    {contactError}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+              )}
+            </div>
+          )}
+        </aside>
       </div>
+
+      {/* ======================================
+          GUEST REVIEWS
+      ====================================== */}
+      <section
+        className="pd-wide-section"
+        aria-labelledby="guest-reviews-title"
+      >
+        <h2 id="guest-reviews-title" className="pd-reviews-heading">
+          <Star size={20} fill="currentColor" aria-hidden="true" />
+          {totalReviews > 0
+            ? `${ratingLabel} · ${reviewsLabel}`
+            : "No reviews yet"}
+        </h2>
+
+        {reviewsLoading ? (
+          <p role="status" className="pd-muted">
+            Loading reviews...
+          </p>
+        ) : reviewsError ? (
+          <p role="alert" className="error-message">
+            {reviewsError}
+          </p>
+        ) : totalReviews === 0 ? (
+          <p className="pd-muted">
+            Be the first guest to review this place after
+            your stay.
+          </p>
+        ) : (
+          <div className="reviews-list">
+            {reviews.map((review) => {
+              const name = review.customer_name || "Guest";
+
+              return (
+                <article
+                  key={review.id}
+                  className="guest-review-card"
+                >
+                  <div className="guest-review-author">
+                    <span
+                      className="guest-review-avatar"
+                      aria-hidden="true"
+                    >
+                      {name.charAt(0).toUpperCase()}
+                    </span>
+                    <strong>{name}</strong>
+                  </div>
+
+                  <p className="guest-review-meta">
+                    <RatingStars
+                      rating={review.rating}
+                      size="11px"
+                    />
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {formatReviewDate(review.created_at)}
+                    </span>
+                  </p>
+
+                  <p className="guest-review-comment">
+                    {review.comment}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* ======================================
+          WHERE YOU'LL BE
+      ====================================== */}
+      {hasMap && (
+        <section className="pd-wide-section">
+          <h2>Where you'll be</h2>
+          <p className="pd-map-location">{location}</p>
+
+          <PropertyMap
+            properties={[property]}
+            approximate
+            className="property-map property-map-small"
+          />
+
+          <p className="pd-muted pd-map-note">
+            The map shows the approximate area.
+          </p>
+        </section>
+      )}
+
+      {/* WEATHER + NEARBY */}
+      {getPropertyPosition(property) && (
+        <section className="pd-wide-section">
+          <WeatherForStay
+            propertyId={property.id}
+            start={stayDatesValid ? checkIn : null}
+            end={stayDatesValid ? checkOut : null}
+          />
+        </section>
+      )}
+
+      <section className="pd-wide-section pd-nearby">
+        <NearbyPlaces
+          key={property.id}
+          propertyId={property.id}
+        />
+      </section>
     </main>
   );
 }

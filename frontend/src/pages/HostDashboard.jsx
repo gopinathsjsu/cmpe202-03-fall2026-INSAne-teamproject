@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  Building2,
+  CalendarCheck,
+  CircleCheck,
+  Hourglass,
+  House,
+  ImageOff,
+  MapPin,
+  Pencil,
+  Plus,
+  SearchX,
+  Trash2,
+} from "lucide-react";
 
 import {
   getMyHostProperties,
@@ -8,16 +21,29 @@ import {
 
 import { getHostBookings } from "../services/bookings";
 import { formatLocation } from "../utils/address";
+import { countryName } from "../utils/countries";
+import { matchesSearch } from "../utils/search";
+import HostSearchBar from "../components/HostSearchBar";
 
 // ==========================================
 // HELPER: FORMAT PRICE
 // ==========================================
 function formatPrice(price) {
-  return Number(price || 0).toLocaleString("en-US", {
+  const amount = Number(price || 0);
+
+  // "$95" for whole dollars, "$95.50" otherwise.
+  return amount.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   });
 }
+
+const STATUS_TEXT = {
+  approved: "Live",
+  pending: "Pending review",
+  rejected: "Hidden",
+};
 
 // ==========================================
 // HOST DASHBOARD
@@ -31,6 +57,9 @@ export default function HostDashboard({ user }) {
   const [message, setMessage] = useState("");
 
   const [deletingId, setDeletingId] = useState(null);
+
+  // Text search over the host's listings.
+  const [search, setSearch] = useState("");
 
   // ==========================================
   // LOAD HOST DATA FROM POSTGRESQL
@@ -86,6 +115,17 @@ export default function HostDashboard({ user }) {
 
   const totalBookings = bookings.length;
 
+  const visibleListings = listings.filter((listing) =>
+    matchesSearch(search, [
+      listing.title,
+      listing.city,
+      listing.state,
+      listing.zip_code,
+      listing.country && countryName(listing.country),
+      listing.status,
+    ])
+  );
+
   // ==========================================
   // DELETE HOST PROPERTY
   // ==========================================
@@ -125,30 +165,23 @@ export default function HostDashboard({ user }) {
   // ==========================================
   // RENDER
   // ==========================================
+  const stats = [
+    { label: "Total listings", value: listings.length, icon: Building2, tone: "brand" },
+    { label: "Live on Insane Stays", value: approved, icon: CircleCheck, tone: "green" },
+    { label: "Pending approval", value: pending, icon: Hourglass, tone: "amber" },
+    { label: "Total bookings", value: totalBookings, icon: CalendarCheck, tone: "blue" },
+  ];
+
   return (
-    <main className="host-dashboard">
+    <main className="host-page host-dashboard">
 
-      {/* HOST HEADER */}
-      <div className="host-header">
-        <div>
-          <span className="eyebrow">
-            HOST MANAGEMENT
-          </span>
+      {/* HEADER */}
+      <div className="host-page-head">
+        <h1>Welcome back, {user.name}!</h1>
 
-          <h1>
-            Welcome back, {user.name}!
-          </h1>
-
-          <p>
-            Manage your vacation rental properties.
-          </p>
-        </div>
-
-        <Link
-          to="/host/add-listing"
-          className="primary-btn"
-        >
-          + Add New Listing
+        <Link to="/host/add-listing" className="host-primary-btn">
+          <Plus size={18} aria-hidden="true" />
+          Add listing
         </Link>
       </div>
 
@@ -174,182 +207,158 @@ export default function HostDashboard({ user }) {
         </div>
       )}
 
-      {/* HOST STATISTICS */}
-      <div className="host-stats">
-
-        <div className="stat-card">
-          <span>Total Listings</span>
-          <strong>
-            {loading ? "..." : listings.length}
-          </strong>
-        </div>
-
-        <div className="stat-card">
-          <span>Approved Listings</span>
-          <strong>
-            {loading ? "..." : approved}
-          </strong>
-        </div>
-
-        <div className="stat-card">
-          <span>Pending Approval</span>
-          <strong>
-            {loading ? "..." : pending}
-          </strong>
-        </div>
-
-        <div className="stat-card">
-          <span>Total Bookings</span>
-          <strong>
-            {loading ? "..." : totalBookings}
-          </strong>
-        </div>
-
+      {/* STATISTICS */}
+      <div className="host-kpis">
+        {stats.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className={`host-kpi host-tone-${tone}`}>
+            <span className="host-kpi-icon" aria-hidden="true">
+              <Icon size={20} />
+            </span>
+            <div>
+              <p className="host-kpi-value">{loading ? "…" : value}</p>
+              <p className="host-kpi-label">{label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* HOST LISTINGS */}
-      <section className="host-listings">
-
-        <div className="host-section-heading">
-          <h2>My Listings</h2>
-
-          <p>
-            View and manage your rental properties.
-          </p>
+      {/* LISTINGS */}
+      <section className="host-listings" aria-labelledby="host-listings-title">
+        <div className="host-section-bar">
+          <h2 id="host-listings-title">My listings</h2>
         </div>
 
-        {/* LOADING STATE */}
         {loading ? (
-          <div className="host-empty">
-            <h3>Loading your listings...</h3>
-            <p>Retrieving properties from PostgreSQL.</p>
+          <div className="host-listing-grid" aria-busy="true">
+            {[0, 1, 2].map((key) => (
+              <div key={key} className="host-card host-card-skeleton" aria-hidden="true">
+                <div className="host-card-media" />
+                <div className="host-card-body">
+                  <span />
+                  <span />
+                </div>
+              </div>
+            ))}
           </div>
         ) : listings.length === 0 && !error ? (
-
-          /* EMPTY STATE */
-          <div className="host-empty">
-            <h3>You haven't added any listings yet.</h3>
-
-            <p>
-              Start hosting by adding your first property.
-            </p>
-
-            <Link
-              to="/host/add-listing"
-              className="primary-btn"
-            >
+          <div className="host-empty-state">
+            <span className="host-empty-icon" aria-hidden="true">
+              <House size={28} />
+            </span>
+            <h3>You haven't added any listings yet</h3>
+            <p>Add your first property to start hosting.</p>
+            <Link to="/host/add-listing" className="host-primary-btn">
+              <Plus size={18} aria-hidden="true" />
               Add your first listing
             </Link>
           </div>
         ) : listings.length > 0 ? (
+          <>
+            <HostSearchBar
+              id="host-listing-search"
+              label="Search your listings"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search your listings by name, city, state, or ZIP"
+              resultText={
+                search.trim()
+                  ? `${visibleListings.length} of ${listings.length} listings`
+                  : ""
+              }
+            />
 
-          /* LISTING GRID */
-          <div className="host-listing-grid">
+            {visibleListings.length === 0 ? (
+              <div className="host-empty-state">
+                <span className="host-empty-icon" aria-hidden="true">
+                  <SearchX size={28} />
+                </span>
+                <h3>No listings match "{search.trim()}"</h3>
+                <p>Try a different name, city, or ZIP code.</p>
+                <button
+                  type="button"
+                  className="host-secondary-btn"
+                  onClick={() => setSearch("")}
+                >
+                  Clear search
+                </button>
+              </div>
+            ) : (
+              <div className="host-listing-grid">
+                {visibleListings.map((listing) => {
+                  const isLive = listing.status === "approved";
+                  const guests = Number(listing.max_guests) || 1;
 
-            {listings.map((listing) => (
-              <article
-                className="host-listing-card"
-                key={listing.id}
-              >
+                  return (
+                    <article className="host-card" key={listing.id}>
+                      <div className="host-card-media">
+                        {listing.image_url ? (
+                          <img src={listing.image_url} alt={listing.title} />
+                        ) : (
+                          <div className="host-card-noimage">
+                            <ImageOff size={28} aria-hidden="true" />
+                            <span>No photo yet</span>
+                          </div>
+                        )}
 
-                {/* PROPERTY IMAGE */}
-                {listing.image_url ? (
-                  <img
-                    src={listing.image_url}
-                    alt={listing.title}
-                    className="host-listing-image"
-                  />
-                ) : (
-                  <div
-                    className="host-listing-image"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "var(--surface-muted)",
-                      color: "var(--text-muted)",
-                      textAlign: "center",
-                      padding: "20px",
-                    }}
-                  >
-                    Property image coming soon
-                  </div>
-                )}
+                        <span className={`host-card-status is-${listing.status}`}>
+                          {STATUS_TEXT[listing.status] || listing.status}
+                        </span>
+                      </div>
 
-                <div className="host-listing-content">
+                      <div className="host-card-body">
+                        <h3>
+                          {isLive ? (
+                            <Link to={`/properties/${listing.id}`}>
+                              {listing.title}
+                            </Link>
+                          ) : (
+                            listing.title
+                          )}
+                        </h3>
 
-                  {/* PROPERTY TITLE AND STATUS */}
-                  <div className="host-listing-top">
-                    <h3>{listing.title}</h3>
+                        <p className="host-card-location">
+                          <MapPin size={14} aria-hidden="true" />
+                          {formatLocation(listing)}
+                        </p>
 
-                    <span
-                      className={`host-status ${listing.status}`}
-                    >
-                      {listing.status}
-                    </span>
-                  </div>
+                        <p className="host-card-meta">
+                          <span>
+                            <strong>{formatPrice(listing.price_per_night)}</strong> night
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {guests} {guests === 1 ? "guest" : "guests"}
+                          </span>
+                        </p>
 
-                  {/* LOCATION */}
-                  <p>
-                    {formatLocation(listing)}
-                  </p>
+                        <div className="host-card-actions">
+                          <Link
+                            to={`/host/edit-listing/${listing.id}`}
+                            className="host-secondary-btn"
+                          >
+                            <Pencil size={15} aria-hidden="true" />
+                            Edit
+                          </Link>
 
-                  {/* CAPACITY AND PRICE */}
-                  <p>
-                    {listing.max_guests}{" "}
-                    {Number(listing.max_guests) === 1
-                      ? "guest"
-                      : "guests"}
-                    {" · "}
-                    {formatPrice(listing.price_per_night)}
-                    /night
-                  </p>
-
-                  {/* PROPERTY ACTIONS */}
-                  <div className="host-listing-actions">
-
-                    <Link
-                      to={`/host/edit-listing/${listing.id}`}
-                    >
-                      Edit listing
-                    </Link>
-
-                    <button
-                      type="button"
-                      className="host-delete-btn"
-                      disabled={deletingId !== null}
-                      onClick={() =>
-                        handleDelete(listing.id)
-                      }
-                    >
-                      {deletingId === listing.id
-                        ? "Removing..."
-                        : "Remove"}
-                    </button>
-
-                  </div>
-
-                </div>
-              </article>
-            ))}
-
-          </div>
+                          <button
+                            type="button"
+                            className="host-danger-btn"
+                            disabled={deletingId !== null}
+                            onClick={() => handleDelete(listing.id)}
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                            {deletingId === listing.id ? "Removing…" : "Remove"}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         ) : null}
-
       </section>
-
-      {/* HOST RESERVATION LINK */}
-      {!loading && (
-        <div style={{ marginTop: "35px" }}>
-          <Link
-            to="/host/bookings"
-            className="primary-btn"
-          >
-            View Guest Reservations
-          </Link>
-        </div>
-      )}
-
     </main>
   );
 }

@@ -1,5 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import {
+  Building2,
+  CalendarCheck,
+  CircleDollarSign,
+  ClipboardCheck,
+  Eye,
+  EyeOff,
+  Hourglass,
+  House,
+  LayoutDashboard,
+  MapPin,
+  Moon,
+  PartyPopper,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Trophy,
+  Users,
+} from "lucide-react";
+
 import AdminPropertyForm from "../components/AdminPropertyForm";
 import {
   approveProperty,
@@ -43,11 +65,18 @@ function plural(count, word) {
 // ==========================================
 // KPI TILE
 // ==========================================
-function StatTile({ label, value, note }) {
+function StatTile({ label, value, note, icon: Icon, tone = "brand" }) {
   return (
-    <div className="admin-stat-card">
-      <h3>{label}</h3>
-      <h2>{value}</h2>
+    <div className={`admin-stat-card admin-tone-${tone}`}>
+      <div className="admin-stat-top">
+        <h3>{label}</h3>
+        {Icon && (
+          <span className="admin-stat-icon" aria-hidden="true">
+            <Icon size={18} />
+          </span>
+        )}
+      </div>
+      <p className="admin-stat-value">{value}</p>
       {note && <p className="admin-stat-note">{note}</p>}
     </div>
   );
@@ -123,17 +152,43 @@ function DailyBookingsChart({ daily }) {
 // ==========================================
 // RENTALS AND BOOKINGS BY ZIP (table with inline bars)
 // ==========================================
+const ZIP_PREVIEW_ROWS = 8;
+
 function ZipTable({ rows, periodDays }) {
+  const [showAll, setShowAll] = useState(false);
   const maxBookings = Math.max(1, ...rows.map((r) => r.bookings));
 
+  // Busiest areas first.
+  const sorted = useMemo(
+    () =>
+      [...rows].sort(
+        (a, b) =>
+          b.bookings - a.bookings ||
+          Number(b.revenue) - Number(a.revenue) ||
+          b.active_listings - a.active_listings
+      ),
+    [rows]
+  );
+
   if (rows.length === 0) {
-    return <p>No listings yet.</p>;
+    return <p className="admin-empty">No listings yet.</p>;
   }
 
+  const shown = showAll ? sorted : sorted.slice(0, ZIP_PREVIEW_ROWS);
+
   return (
+    <div className="admin-card admin-zip-card">
+      <div className="admin-card-head">
+        <h3>
+          <MapPin size={18} aria-hidden="true" />
+          Rentals and bookings by ZIP code
+        </h3>
+        <span>Last {periodDays} days · {plural(rows.length, "ZIP code")}</span>
+      </div>
+
     <div className="admin-table-wrap">
       <table className="admin-table">
-        <caption>
+        <caption className="visually-hidden">
           Rentals and bookings by ZIP code, last {periodDays} days
         </caption>
         <thead>
@@ -148,7 +203,7 @@ function ZipTable({ rows, periodDays }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {shown.map((row) => (
             <tr key={row.zip_code}>
               <td>{row.zip_code}</td>
               <td>
@@ -177,6 +232,20 @@ function ZipTable({ rows, periodDays }) {
           ))}
         </tbody>
       </table>
+    </div>
+
+      {sorted.length > ZIP_PREVIEW_ROWS && (
+        <button
+          type="button"
+          className="admin-show-more"
+          onClick={() => setShowAll((value) => !value)}
+          aria-expanded={showAll}
+        >
+          {showAll
+            ? "Show fewer"
+            : `Show all ${sorted.length} ZIP codes`}
+        </button>
+      )}
     </div>
   );
 }
@@ -234,40 +303,56 @@ function OverviewTab({ refreshKey }) {
 
       {error && <p className="error-message" role="alert">{error}</p>}
 
-      {!error && loading && <p>Loading analytics…</p>}
+      {!error && loading && <p className="admin-loading">Loading analytics…</p>}
 
       {!error && !loading && (
         <>
           <div className="admin-stats admin-stats-wide">
-            <StatTile label="Bookings" value={s.confirmed_bookings} note={`last ${days} days`} />
-            <StatTile label="Revenue" value={formatPrice(s.revenue)} note={`last ${days} days`} />
-            <StatTile label="Nights booked" value={s.nights_booked} note={`${s.cancelled_bookings} cancellations`} />
-            <StatTile label="Published rentals" value={s.approved_listings} note={`${s.new_listings} new this period`} />
-            <StatTile label="Pending review" value={s.pending_listings} note={`${s.rejected_listings} hidden`} />
-            <StatTile label="Users" value={s.customers + s.hosts} note={`${s.customers} guests · ${s.hosts} hosts`} />
+            <StatTile icon={CalendarCheck} tone="brand" label="Bookings" value={s.confirmed_bookings} note={`last ${days} days`} />
+            <StatTile icon={CircleDollarSign} tone="green" label="Revenue" value={formatPrice(s.revenue)} note={`last ${days} days`} />
+            <StatTile icon={Moon} tone="violet" label="Nights booked" value={s.nights_booked} note={`${s.cancelled_bookings} cancellations`} />
+            <StatTile icon={House} tone="blue" label="Published rentals" value={s.approved_listings} note={`${s.new_listings} new this period`} />
+            <StatTile icon={Hourglass} tone="amber" label="Pending review" value={s.pending_listings} note={`${s.rejected_listings} hidden`} />
+            <StatTile icon={Users} tone="teal" label="Users" value={s.customers + s.hosts} note={`${s.customers} guests · ${s.hosts} hosts`} />
           </div>
 
-          <DailyBookingsChart daily={data.daily} />
+          <div className="admin-overview-grid">
+            <DailyBookingsChart daily={data.daily} />
+
+            <div className="admin-card admin-top-card">
+              <div className="admin-card-head">
+                <h3>
+                  <Trophy size={18} aria-hidden="true" />
+                  Top listings
+                </h3>
+                <span>Last {days} days</span>
+              </div>
+
+              {data.topProperties.length === 0 ? (
+                <p className="admin-empty">No confirmed bookings in this period.</p>
+              ) : (
+                <ol className="admin-top-list">
+                  {data.topProperties.map((p, index) => (
+                    <li key={p.id}>
+                      <span className="admin-top-rank" aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <span className="admin-top-text">
+                        <strong>{p.title}</strong>
+                        <span>{formatLocation(p, { withZip: true })}</span>
+                      </span>
+                      <span className="admin-top-stats">
+                        <strong>{formatPrice(p.revenue)}</strong>
+                        <span>{plural(p.bookings, "booking")}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
 
           <ZipTable rows={data.byZip} periodDays={days} />
-
-          <h3 className="admin-subheading">Top listings, last {days} days</h3>
-          {data.topProperties.length === 0 ? (
-            <p>No confirmed bookings in this period.</p>
-          ) : (
-            <ol className="admin-top-list">
-              {data.topProperties.map((p) => (
-                <li key={p.id}>
-                  <span>
-                    <strong>{p.title}</strong> · {formatLocation(p, { withZip: true })}
-                  </span>
-                  <span>
-                    {plural(p.bookings, "booking")} · {formatPrice(p.revenue)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
         </>
       )}
     </section>
@@ -355,19 +440,23 @@ function PropertiesTab({ properties, hosts, reload, onMessage }) {
     <section aria-labelledby="properties-heading">
       <div className="admin-section-head">
         <h2 id="properties-heading">All properties</h2>
-        <button type="button" className="primary-btn" onClick={() => setEditing(null)}>
-          + Add property
+        <button type="button" className="admin-primary-btn" onClick={() => setEditing(null)}>
+          <Plus size={16} aria-hidden="true" />
+          Add property
         </button>
       </div>
 
       <div className="admin-filters">
-        <input
-          type="search"
-          placeholder="Search title, city, state, ZIP, or host"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search properties"
-        />
+        <label className="admin-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            placeholder="Search title, city, state, ZIP, or host"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search properties"
+          />
+        </label>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -409,28 +498,48 @@ function PropertiesTab({ properties, hosts, reload, onMessage }) {
                     <strong>{p.title}</strong>
                   </div>
                 </td>
-                <td>
+                <td className="admin-muted-cell">
                   {formatLocation(p, { withZip: true })}
                 </td>
-                <td>{p.host_name}</td>
+                <td className="admin-nowrap">{p.host_name}</td>
                 <td className="num">{formatPrice(p.price_per_night)}</td>
                 <td className="num">{p.booking_count}</td>
                 <td><StatusBadge status={p.status} /></td>
                 <td>
                   <div className="admin-row-actions">
-                    <button type="button" onClick={() => setEditing(p)} disabled={busyId !== null}>
-                      Edit
+                    <button
+                      type="button"
+                      onClick={() => setEditing(p)}
+                      disabled={busyId !== null}
+                      aria-label={`Edit ${p.title}`}
+                      title="Edit"
+                    >
+                      <Pencil size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => toggleVisibility(p)} disabled={busyId !== null}>
-                      {busyId === p.id ? "…" : p.status === "approved" ? "Hide" : "Publish"}
+                    <button
+                      type="button"
+                      onClick={() => toggleVisibility(p)}
+                      disabled={busyId !== null}
+                      aria-label={`${p.status === "approved" ? "Hide" : "Publish"} ${p.title}`}
+                      title={p.status === "approved" ? "Hide from guests" : "Publish"}
+                    >
+                      {busyId === p.id ? (
+                        <RefreshCw size={15} className="admin-spin" aria-hidden="true" />
+                      ) : p.status === "approved" ? (
+                        <EyeOff size={15} aria-hidden="true" />
+                      ) : (
+                        <Eye size={15} aria-hidden="true" />
+                      )}
                     </button>
                     <button
                       type="button"
                       className="danger"
                       onClick={() => remove(p)}
                       disabled={busyId !== null}
+                      aria-label={`Delete ${p.title}`}
+                      title="Delete"
                     >
-                      Delete
+                      <Trash2 size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -481,10 +590,18 @@ function ApprovalsTab({ pending, reload, onMessage }) {
 
   return (
     <section aria-labelledby="approvals-heading">
-      <h2 id="approvals-heading">Pending property approvals</h2>
+      <div className="admin-section-head">
+        <h2 id="approvals-heading">Pending approvals</h2>
+      </div>
 
       {pending.length === 0 ? (
-        <p>No pending listings.</p>
+        <div className="admin-empty-state">
+          <span className="admin-empty-icon" aria-hidden="true">
+            <PartyPopper size={28} />
+          </span>
+          <h3>You're all caught up</h3>
+          <p>New listings from hosts will show up here for review.</p>
+        </div>
       ) : (
         <div className="admin-listings">
           {pending.map((listing) => (
@@ -496,12 +613,21 @@ function ApprovalsTab({ pending, reload, onMessage }) {
               )}
 
               <div className="admin-listing-info">
-                <h3>{listing.title}</h3>
-                <p>{formatLocation(listing, { withZip: true })}</p>
-                <p>{formatPrice(listing.price_per_night)} / night</p>
-                <p>Host: {listing.host_name} ({listing.host_email})</p>
-                <p>Maximum guests: {listing.max_guests} · Bedrooms: {listing.bedrooms}</p>
-                {listing.description && <p>{listing.description}</p>}
+                <div className="admin-listing-title">
+                  <h3>{listing.title}</h3>
+                  <StatusBadge status={listing.status} />
+                </div>
+                <p className="admin-listing-meta">
+                  {formatLocation(listing, { withZip: true })} ·{" "}
+                  <strong>{formatPrice(listing.price_per_night)}</strong> / night
+                </p>
+                <p className="admin-listing-meta">
+                  Host: {listing.host_name} ({listing.host_email})
+                </p>
+                <p className="admin-listing-meta">
+                  Up to {plural(listing.max_guests, "guest")} · {plural(listing.bedrooms, "bedroom")}
+                </p>
+                {listing.description && <p className="admin-listing-desc">{listing.description}</p>}
                 {Array.isArray(listing.amenities) && listing.amenities.length > 0 && (
                   <p>Amenities: {listing.amenities.join(", ")}</p>
                 )}
@@ -616,16 +742,16 @@ export default function AdminDashboard() {
   const pending = properties.filter((p) => p.status === "pending");
 
   const tabs = [
-    { id: "overview", label: "Overview" },
-    { id: "properties", label: `Properties (${properties.length})` },
-    { id: "approvals", label: `Approvals (${pending.length})` },
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "properties", label: "Properties", icon: Building2, count: properties.length },
+    { id: "approvals", label: "Approvals", icon: ClipboardCheck, count: pending.length, alert: pending.length > 0 },
   ];
 
   return (
     <div className="admin-dashboard">
       <div className="admin-page-head">
         <div>
-          <h1>Admin Dashboard</h1>
+          <h1>Admin dashboard</h1>
           <p>Analytics, property management, and listing approvals.</p>
         </div>
 
@@ -642,6 +768,11 @@ export default function AdminDashboard() {
             onClick={refresh}
             disabled={refreshing}
           >
+            <RefreshCw
+              size={15}
+              className={refreshing ? "admin-spin" : ""}
+              aria-hidden="true"
+            />
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
         </div>
@@ -661,7 +792,13 @@ export default function AdminDashboard() {
               refresh();
             }}
           >
+            <t.icon size={17} aria-hidden="true" />
             {t.label}
+            {t.count !== undefined && (
+              <span className={`admin-tab-count${t.alert ? " is-alert" : ""}`}>
+                {t.count}
+              </span>
+            )}
           </button>
         ))}
       </div>
