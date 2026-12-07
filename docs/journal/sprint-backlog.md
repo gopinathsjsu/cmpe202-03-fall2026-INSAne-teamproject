@@ -26,7 +26,7 @@ Stories remaining at the end of the sprint: **11**.
 | Address search with Google Maps | Suhail Tailor | Done | |
 | View listing locations on a map | Suhail Tailor | Done | |
 | Show how many times a listing was booked today | Alice Dao | In progress ||
-| Wishlist: save listings, Wishlist page | Alice Dao | In progress | Needs a logged-in customer and listing pages, both available |
+| Wishlist: save listings, Wishlist page | Alice Dao | In progress | Needs logged in customer and listing pages|
 
 Stories remaining at the end of the sprint: **9**.
 
@@ -41,7 +41,7 @@ Stories remaining at the end of the sprint: **9**.
 | AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
 | Booked today count | Alice Dao | In progress | |
 | Wishlist | Alice Dao | In progress | |
-| Search past messages, Messages page redesign | Alice Dao | In Progress | Blocked on the messaging inbox (merged 4 Nov) |
+| Search past messages, Messages page redesign | Alice Dao | In Progress | Blocked on the messaging inbox  |
 
 Stories remaining at the end of the sprint: **9**.
 
