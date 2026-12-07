@@ -21,7 +21,7 @@ An end-to-end vacation rental booking and management platform (similar to Airbnb
 
 ## Team
 
-**Team Name:** _TODO_
+**Team Name:** INSAne
 
 | Name | GitHub | Component Owned | Areas of Contribution |
 |------|--------|-----------------|----------------------|
