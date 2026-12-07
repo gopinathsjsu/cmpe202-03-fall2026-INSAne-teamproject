@@ -231,6 +231,7 @@ One low-fidelity wireframe per screen, drawn from the current app. Each has a PN
 | 18 | Admin dashboard: approvals | Admin | [PNG](docs/wireframes/18-admin-approvals.png) · [source](docs/wireframes/18-admin-approvals.drawio) |
 | 19 | Photo viewer | Everyone | [PNG](docs/wireframes/19-photo-viewer.png) · [source](docs/wireframes/19-photo-viewer.drawio) |
 | 20 | Admin: add or edit a property | Admin | [PNG](docs/wireframes/20-admin-property-dialog.png) · [source](docs/wireframes/20-admin-property-dialog.drawio) |
+| 21 | Host analytics | Host | [PNG](docs/wireframes/21-host-analytics.png) · [source](docs/wireframes/21-host-analytics.drawio) |
 
 ---
 
