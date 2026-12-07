@@ -24,7 +24,7 @@
 
 - **Worked on / completed:** Planned search of past messages and a redesign of the Messages page. The "booked today" count and wishlist carried over.
 - **Planning next:** Build the "booked today" count and the wishlist, then message search.
-- **Blocked waiting on a teammate:** Message search needs Ishita's customer-to-host messaging inbox (merged 4 Nov).
+- **Blocked waiting on a teammate:** Message search needs Ishita's customer to inbox messaging.
 
 ## Sprint Backlog
 
