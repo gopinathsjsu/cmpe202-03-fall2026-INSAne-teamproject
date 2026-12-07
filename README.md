@@ -69,7 +69,7 @@ We selected two XP core values to follow throughout the project: **Communication
 |----------|------|
 | Product Backlog | _TODO_ |
 | Sprint Backlog | [docs/journal/sprint-backlog.md](docs/journal/sprint-backlog.md) |
-| Task Board | _TODO_ |
+| Task Board | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) |
 | Burndown Chart | [docs/journal/burndown.md](docs/journal/burndown.md) |
 
 ---
