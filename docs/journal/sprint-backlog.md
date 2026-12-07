@@ -8,11 +8,8 @@ One section per sprint. Stories come from the project requirements and from feat
 
 | Story | Owner | Status | Notes |
 |-------|-------|--------|-------|
-| Register / log in | | Done | |
-| Search by date, guests, city, state, ZIP | | Done | |
-| Book a stay (max 14 days), cancel | | Done | |
-| Add, remove, update listings (Host) | | Done | |
-| Approve or reject listings (Admin) | | Done | |
+ | Frontend development and integration| Ishita |Done | |
+|Backend authentication and authorization| Ishita|Done | |
 | Write stories for wishlist and the "booked today" count | Alice Dao | Done | Both need login, listings and bookings, which are being built this sprint |
 
 Stories remaining at the end of the sprint: **11**.
