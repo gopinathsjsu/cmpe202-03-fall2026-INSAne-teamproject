@@ -25,7 +25,7 @@ Stories remaining at the end of the sprint: **11**.
 |-------|-------|--------|-------|
 | Address search with Google Maps | Suhail Tailor | Done | |
 | View listing locations on a map | Suhail Tailor | Done | |
-| Show how many times a listing was booked today | Alice Dao | In progress | Booking API now merged (24 Oct) |
+| Show how many times a listing was booked today | Alice Dao | In progress ||
 | Wishlist: save listings, Wishlist page | Alice Dao | In progress | Needs a logged-in customer and listing pages, both available |
 
 Stories remaining at the end of the sprint: **9**.
