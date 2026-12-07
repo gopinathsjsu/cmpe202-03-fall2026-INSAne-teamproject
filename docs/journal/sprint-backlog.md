@@ -83,7 +83,7 @@ Stories remaining at the end of the sprint: **9**.
 | AWS frontend deployment and CloudFront API routing | Navaneeth Puklath | In progress | Deployed the frontend to S3 and CloudFront and routed `/api/*` to the backend ALB; final production verification is deferred. |
 | Host analytics dashboard (30/60/90 days by ZIP) | Alice Dao | In progress | |
 
-Stories remaining at the end of the sprint: **4**.
+Stories remaining at the end of the sprint: **3**.
 
 ## Sprint 6 — 7 Dec – demo day
 
