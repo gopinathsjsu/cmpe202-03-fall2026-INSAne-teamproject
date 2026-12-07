@@ -114,7 +114,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Approve new rentals for inclusion on the app
 - [x] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, across all listings (Overview tab of `/admin`, API `GET /api/admin/analytics?days=30|60|90`)
 
-> Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `develop` @ `22d980e`.
+> Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `main` @ `aecf07a` (7 Dec 2026).
 
 ---
 
