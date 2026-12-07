@@ -43,7 +43,7 @@ The journal contains:
 
 - **Weekly Scrum Report** — for each member: what they worked on, what they plan next, and what is blocked waiting on a teammate ([week 1](docs/journal/week-01.md) to [week 8](docs/journal/week-08.md))
 - **Sprint Backlog** — stories per sprint ([sprint-backlog.md](docs/journal/sprint-backlog.md))
-- **Burndown Chart** — stories remaining at each week's end ([burndown.md](docs/journal/burndown.md))
+- **Burndown Chart** — stories remaining at each week's end ([Google Sheet](https://docs.google.com/spreadsheets/d/1WUPXNpYM7RfTzPQjqO0MUX6zpi2Jj3InOt_AWeg7hrE/edit?usp=sharing), with a copy in [burndown.md](docs/journal/burndown.md))
 
 ### XP Core Values
 
@@ -68,9 +68,9 @@ We selected two XP core values to follow throughout the project: **Communication
 | Artifact | Link |
 |----------|------|
 | Product Backlog | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) (every story, with its sprint, owner and status) |
-| Sprint Backlog | [docs/journal/sprint-backlog.md](docs/journal/sprint-backlog.md) |
+| Sprint Backlog | [Scrum Backlog and Burndown sheet](https://docs.google.com/spreadsheets/d/1WUPXNpYM7RfTzPQjqO0MUX6zpi2Jj3InOt_AWeg7hrE/edit?usp=sharing) (one tab per sprint) · copy in [docs/journal/sprint-backlog.md](docs/journal/sprint-backlog.md) |
 | Task Board | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) |
-| Burndown Chart | [docs/journal/burndown.md](docs/journal/burndown.md) |
+| Burndown Chart | [Scrum Backlog and Burndown sheet](https://docs.google.com/spreadsheets/d/1WUPXNpYM7RfTzPQjqO0MUX6zpi2Jj3InOt_AWeg7hrE/edit?usp=sharing) (Burndown tab) · copy in [docs/journal/burndown.md](docs/journal/burndown.md) |
 
 ---
 

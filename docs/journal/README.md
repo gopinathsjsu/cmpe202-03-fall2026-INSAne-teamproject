@@ -21,7 +21,7 @@ Also in this folder: [sprint-backlog.md](sprint-backlog.md) and [burndown.md](bu
 |----------|------|
 | Scrum backlog | [sprint-backlog.md](sprint-backlog.md)  |
 | Task board | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) |
-| Burndown (course Google Sheet) | _TODO: link_ — a copy of the numbers is in [burndown.md](burndown.md) |
+| Scrum backlog and burndown (Google Sheet) | [INSAne Scrum Backlog and Burndown](https://docs.google.com/spreadsheets/d/1WUPXNpYM7RfTzPQjqO0MUX6zpi2Jj3InOt_AWeg7hrE/edit?usp=sharing) — a copy of the numbers is in [burndown.md](burndown.md) |
 
 ## XP Core Values
 
