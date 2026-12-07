@@ -19,7 +19,7 @@ Also in this folder: [sprint-backlog.md](sprint-backlog.md) and [burndown.md](bu
 
 | Artifact | Link |
 |----------|------|
-| Scrum backlog | [sprint-backlog.md](sprint-backlog.md) — _TODO: link the team's Google Sheet if used_ |
+| Scrum backlog | [sprint-backlog.md](sprint-backlog.md)  |
 | Task board | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) |
 | Burndown (course Google Sheet) | _TODO: link_ — a copy of the numbers is in [burndown.md](burndown.md) |
 
