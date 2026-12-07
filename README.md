@@ -236,7 +236,58 @@ One low-fidelity wireframe per screen, drawn from the current app. Each has a PN
 
 ## Design Decisions
 
-> **TODO:** Record the remaining choices and the reasoning behind each — stack selection, authentication and role handling, API structure, data model, and deployment topology. The rows below cover the Google Maps component.
+### Stack
+
+| Decision | Rationale | Alternatives Considered |
+|----------|-----------|------------------------|
+| React single-page app built with Vite, with React Router for pages | The app has many interactive screens (search, maps, booking, inbox, dashboards) that share one header and one signed-in session, and a static build can be hosted cheaply on S3 and CloudFront | Server-rendered pages, Next.js |
+| Node.js with Express for the backend | The whole team works in one language (JavaScript) on both sides, and Express keeps a small REST API simple | Spring Boot, Django |
+| PostgreSQL | Bookings need transactions and rules the database enforces itself, such as no overlapping stays, and the data is relational (users, listings, bookings, reviews) | MySQL, MongoDB |
+| Plain SQL through `pg`, with no ORM | The queries (availability, distance search, analytics) are written by hand and easy to read in review, with one less library to learn | Sequelize, Prisma |
+
+### Authentication and roles
+
+| Decision | Rationale | Alternatives Considered |
+|----------|-----------|------------------------|
+| Sign-in returns a JWT that lasts 2 hours, sent as `Authorization: Bearer` on each request | The API stays stateless, so any backend server behind the load balancer can handle any request | Server-side sessions stored in the database |
+| Hash passwords with bcrypt | Passwords are never stored in plain text, and bcrypt is slow on purpose to resist guessing | SHA-256, a managed identity service such as Cognito |
+| Three roles in one `users` table: `customer`, `host` and `admin` | Each user has exactly one role, so a single column is enough, and the same login works for everyone | Separate tables or a many-to-many roles table |
+| Look up the user's role in the database on every request, not from the token | If an admin changes a role or deletes an account, it applies right away instead of when the token expires | Trust the role stored in the token |
+| People can sign up only as a customer or host; admins are created by the team | Nobody can give themselves admin rights from the sign-up form | Admin invite links |
+| `authenticate` and `authorize("host")`-style middleware on each route | Every protected endpoint declares who may call it in one line, next to the route | Checking roles inside each controller |
+
+### API
+
+| Decision | Rationale | Alternatives Considered |
+|----------|-----------|------------------------|
+| A REST API under `/api`, with one router per area: auth, properties, bookings, reviews, messages, support, wishlist and admin | Each area is owned and tested on its own, and the URLs match what the frontend pages need | GraphQL |
+| Routes, controllers and services kept in separate folders | Routes say who can call what, controllers check input and shape the response, and services hold shared logic such as geocoding | All logic in the route files |
+| The server works out the booking price from the listing's nightly price | A customer can't change the price by editing the request | Trust the price sent by the browser |
+| Allow only the team's own websites to call the API (CORS list from `FRONTEND_URL`) | Other websites can't call the API from a visitor's browser | Allow every origin |
+
+### Data model
+
+| Decision | Rationale | Alternatives Considered |
+|----------|-----------|------------------------|
+| Block overlapping bookings with a PostgreSQL exclusion constraint on the listing and date range | Two people booking the same dates at the same moment can't both succeed, even across several servers | Check for overlaps only in application code |
+| Cancelling a booking sets its status to `cancelled` instead of deleting it | The dates open up again, but the history stays for the guest, the host and the admin analytics | Delete the row |
+| New listings start as `pending` and only `approved` ones are public | An admin reviews each listing before guests can see or book it | Publish right away |
+| Store each booking's total price | Later changes to the nightly price don't change what past guests paid | Recalculate from the listing each time |
+| Store amenities as JSONB and photos as a text array on the listing | They are short lists that are always read with the listing, so they don't need their own tables | Separate amenities and photos tables |
+| Change the schema only through numbered migration files, recorded in a `schema_migrations` table, that run on every deploy | Every laptop and the live database end up with the same tables, and no one edits production by hand | Run SQL by hand, an ORM's migration tool |
+
+### Deployment
+
+| Decision | Rationale | Alternatives Considered |
+|----------|-----------|------------------------|
+| Host the frontend as static files on S3, served through CloudFront | No servers to run for the frontend, and CloudFront serves it quickly over HTTPS | Serving the frontend from the backend's servers, AWS Amplify |
+| Run the backend as a Docker container on EC2 instances in an Auto Scaling group behind an Application Load Balancer | The course requires an auto-scaled cluster behind a load balancer, and the same image runs locally, in CI and in production | Elastic Beanstalk, ECS, a single EC2 server |
+| Amazon RDS for PostgreSQL | AWS handles backups and patching, and the database lives apart from the servers, which can be replaced at any time | PostgreSQL installed on an EC2 server |
+| Deploy from GitHub Actions on every push to `main` | Merging is the only step needed to release, and every deploy runs the same way | Deploying by hand from a laptop |
+| Keep backend secrets in SSM Parameter Store, loaded when the container starts | Database passwords, the JWT secret and API keys are never stored in GitHub or in the Docker image | Environment files on each server, GitHub secrets baked into the image |
+| New servers start from the latest image in ECR and set themselves up on boot | When the Auto Scaling group adds a server, it runs the current code with no manual setup | Installing each server by hand |
+
+### Location (Google Maps)
 
 | Decision | Rationale | Alternatives Considered |
 |----------|-----------|------------------------|
