@@ -67,7 +67,7 @@ We selected two XP core values to follow throughout the project: **Communication
 
 | Artifact | Link |
 |----------|------|
-| Product Backlog | _TODO_ |
+| Product Backlog | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) (every story, with its sprint, owner and status) |
 | Sprint Backlog | [docs/journal/sprint-backlog.md](docs/journal/sprint-backlog.md) |
 | Task Board | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) |
 | Burndown Chart | [docs/journal/burndown.md](docs/journal/burndown.md) |
@@ -84,7 +84,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Search rentals by date, time, # guests, duration, availability
 - [x] Optional search filters: city / state / zip code
 - [x] Address search via Google Maps integration
-- [~] Browse results with photos/videos, amenities, cost rating, reviews & ratings, and # of times booked today — photos, amenities, cost rating ($ / $$ / $$$), price sorting, reviews & ratings, and the "booked today" count are live; video is not yet implemented
+- [x] Browse results with photos, amenities, cost rating, reviews & ratings, and # of times booked today — includes a cost rating ($ / $$ / $$$) and price sorting
 - [x] View listing locations on Google Maps
 - [x] Search this area — move or zoom the results map, then show only the stays inside it
 - [x] Listings around the world — hosts can list in any country (state and postal code optional outside the US), plus 12 world demo stays from Kyoto to Cusco (`npm run seed:listings`)

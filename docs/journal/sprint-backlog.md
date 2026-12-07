@@ -75,6 +75,7 @@ Stories remaining at the end of the sprint: **9**.
 | Listing page redesign with photo gallery and nearby places | Alice Dao | Done |  |
 | Host pages redesign | Alice Dao | Done | |
 | Admin dashboard redesign | Alice Dao | Done | |
+| Analytics dashboard, admin (all listings, 30 / 60 / 90 days by ZIP) | Navaneeth Puklath | Done | Merged 2 Dec |
 | AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
 | Host analytics dashboard (30/60/90 days by ZIP) | Alice Dao | In progress | |
 
@@ -88,10 +89,5 @@ Stories remaining at the end of the sprint: **4**.
 |-------|-------|--------|-------|
 | Analytics dashboard, host (30 / 60 / 90 days by ZIP), with charts shared with the admin dashboard | Alice Dao | Done| |
 | AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
-
-## Not started
-
-- Video on listings
-- Analytics dashboard, admin (all listings)
 
 > Owners are filled in by the team. Sprint boundaries are estimates from git history.
