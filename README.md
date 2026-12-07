@@ -169,7 +169,38 @@ Saving a listing never waits on Google: the address is geocoded in the backgroun
 
 ### Database Schema
 
-> **TODO:** Add ER diagram and describe the mock data set for listings.
+![ER diagram](docs/diagrams/er-diagram.png)
+
+Editable source: [er-diagram.drawio](docs/diagrams/er-diagram.drawio) (open in [diagrams.net](https://app.diagrams.net)).
+
+The database is PostgreSQL. [schema.sql](backend/database/schema.sql) creates the core tables, and the migrations listed in [backend/scripts/migrate.js](backend/scripts/migrate.js) add the rest. They run in order on every deploy (`npm run migrate`).
+
+| Table | What it stores |
+|-------|----------------|
+| `users` | Every account. `role` is `customer`, `host` or `admin`. |
+| `properties` | Listings, owned by a host. A new listing is `pending` until an admin approves it. |
+| `bookings` | Reservations. The database stops two confirmed bookings of the same listing from overlapping. |
+| `reviews` | One review per booking, rated 1 to 5. |
+| `wishlist_items` | Listings a user has saved. |
+| `conversations`, `messages` | Guest-to-host messages, one conversation per guest and listing. |
+| `support_conversations`, `support_messages` | Host-to-admin support chat, one conversation per host. |
+| `property_nearby_places` | Hospitals, pharmacies, schools and grocery stores near each listing, from Google Places or OpenStreetMap. |
+
+#### Mock data
+
+All listings, guests, bookings, reviews and messages are made up. Listing addresses are neighborhood-level or public downtown locations, never real homes, and the photos come from Unsplash.
+
+| Seed | What it adds |
+|------|--------------|
+| `npm run seed:accounts` | The team's shared test logins: an admin, hosts and a customer (`@example.com`) |
+| `npm run seed:listings` | A demo host with 24 approved listings: 12 in the US and 12 around the world, from Kyoto to Cusco. Each one gets map coordinates. |
+| [seed_us_properties.sql](backend/database/seed_us_properties.sql) | 36 listings across 22 US states for the test host |
+| [seed_properties.sql](backend/database/seed_properties.sql) | 11 more demo listings for the test host |
+| `npm run seed:messages` | Demo guest accounts and their conversations with hosts |
+| `npm run seed:bookings` | Past stays, a cancellation and today's bookings for the demo guest, some with reviews |
+| [sample_property_reviews.sql](backend/database/seeds/sample_property_reviews.sql) | 10 demo customers, with past bookings and 1 to 5 star reviews on 12 listings |
+
+The seeds are for local development and the demo. All of them are safe to run more than once.
 
 ---
 
