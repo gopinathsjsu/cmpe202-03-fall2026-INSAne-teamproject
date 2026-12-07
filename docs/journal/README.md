@@ -25,7 +25,10 @@ Also in this folder: [sprint-backlog.md](sprint-backlog.md) and [burndown.md](bu
 
 ## XP Core Values
 
-_TODO: the team picks two (Communication, Simplicity, Feedback, Courage, Respect) and says how it practiced each._
+The team chose **Communication** and **Feedback**. How we practiced each is in the [main README](../../README.md#xp-core-values).
+
+- **Communication:** component owners in the team table, weekly meetings, a scrum report each week with what is blocked, and written setup guides.
+- **Feedback:** CI on every pull request (lint, tests, build), 182 backend and 64 frontend tests, trying features on `develop` first, and reverting a problem change the same day (PR #26).
 
 ## Notes
 

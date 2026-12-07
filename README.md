@@ -46,12 +46,19 @@ The journal contains:
 
 ### XP Core Values
 
-We selected the following two XP core values to follow throughout the project:
+We selected two XP core values to follow throughout the project: **Communication** and **Feedback**.
 
-1. **_TODO: value #1_** — how the team practiced it
-2. **_TODO: value #2_** — how the team practiced it
+1. **Communication** — everyone knows who owns what, what is in progress, and what is blocked.
+   - The [team table](#team) lists the component each member owns, so questions go straight to the right person.
+   - The team met about once a week. Each [weekly scrum report](docs/journal/README.md) records, for each member, what they worked on, what they plan next, and what is blocked waiting on a teammate.
+   - Work goes through pull requests from feature branches, so the PR history shows what changed and why.
+   - Setup and deployment steps are written down ([AWS deployment](docs/aws-github-deployment.md), [Google Maps setup](docs/google-maps-setup.md)), so anyone on the team can run the app without asking.
 
-> Options: Communication · Simplicity · Feedback · Courage · Respect
+2. **Feedback** — we find out quickly whether a change works.
+   - Every pull request runs CI: frontend lint, tests and build, plus backend tests and a Docker image build. The results show on the PR before it is merged.
+   - The project has automated tests: 182 backend tests and 64 frontend tests.
+   - New features are tried on the `develop` branch and run locally before they are merged into `main`.
+   - When a merged change caused problems, we undid it at once: PR #26 reverted PR #25 the same day, and the admin dashboard came back later in a reworked PR.
 
 ---
 
