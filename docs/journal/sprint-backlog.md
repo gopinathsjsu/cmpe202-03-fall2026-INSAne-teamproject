@@ -75,7 +75,7 @@ Stories remaining at the end of the sprint: **9**.
 | Listing page redesign with photo gallery and nearby places | Alice Dao | Done |  |
 | Host pages redesign | Alice Dao | Done | |
 | Admin dashboard redesign | Alice Dao | Done | |
-| Analytics dashboard, admin (all listings, 30 / 60 / 90 days by ZIP) | Navaneeth Puklath | Done | Merged 2 Dec |
+| Analytics dashboard, admin (all listings, 30 / 60 / 90 days by ZIP) | Navaneeth Puklath | Done |  |
 | Booking availability and validation | Navaneeth Puklath | Done | Added date-range validation, availability checking, booking conflict prevention, property-detail booking flow, and automated tests. |
 | Authentication and account experience | Navaneeth Puklath | Done | Added the account menu, customer account page, improved login behavior, and fixed browser autofill issues. |
 | Frontend theming and shared UI improvements | Navaneeth Puklath | Done | Added dark/light mode, shared header and footer, logo, theme toggle, and homepage hero slideshow. |
