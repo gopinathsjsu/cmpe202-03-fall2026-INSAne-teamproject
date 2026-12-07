@@ -12,6 +12,7 @@ import {
 // ==========================================
 import Navbar from "./components/Navbar";
 import ChatPopup from "./components/ChatPopup";
+import Footer from "./components/Footer";
 
 // ==========================================
 // PUBLIC PAGES
@@ -218,11 +219,12 @@ export default function App() {
   return (
     <BrowserRouter>
 
-      {/* ==================================
-          NAVIGATION BAR
-      ================================== */}
+      <div className="app-shell">
+
+      {/* NAVIGATION BAR */}
       <Navbar user={user} />
 
+      <div className="app-main">
       <Routes>
 
         {/* ==================================
@@ -503,6 +505,7 @@ export default function App() {
         />
 
       </Routes>
+      </div>
 
       {/* ==========================================
           FLOATING CHAT POPUP
@@ -530,6 +533,10 @@ export default function App() {
         <ChatPopup key={user.id} />
       )}
 
+      {/* SITE FOOTER */}
+      <Footer user={user} />
+
+      </div>
     </BrowserRouter>
   );
 }

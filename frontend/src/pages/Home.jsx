@@ -5,6 +5,7 @@ import { Search, X } from "lucide-react";
 import AddressAutocomplete from "../components/AddressAutocomplete";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
+import HeroSlideshow from "../components/HeroSlideshow";
 
 import { filterByName } from "../utils/filterByName";
 import {
@@ -580,7 +581,10 @@ export default function Home() {
       {/* ======================================
           HERO SECTION
       ====================================== */}
-      <section className="hero-section">
+      <section className="hero-section has-slideshow">
+
+        {/* Rotating photos behind the headline and search */}
+        <HeroSlideshow />
 
         <div className="hero-content">
           <h1>
