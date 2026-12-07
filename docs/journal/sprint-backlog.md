@@ -69,9 +69,9 @@ Stories remaining at the end of the sprint: **9**.
 | Price sorting and cost rating | Suhail Tailor | Done | |
 | Photos, amenities, reviews and ratings, booked today | | Done | |
 | Message a host / customer, support inbox | Ishita Prakash | Done | |
-| Booked today count | Alice Dao | Done | Merged 1 Dec |
-| Wishlist | Alice Dao | Done | Merged 1 Dec |
-| Search past messages, Messages page redesign | Alice Dao | Done | |
+| Booked today count | Alice Dao | Done |  |
+| Wishlist | Alice Dao | Done | |
+| Search past messages, messages page redesign | Alice Dao | Done | |
 | Listing page redesign with photo gallery and nearby places | Alice Dao | Done |  |
 | Host pages redesign | Alice Dao | Done | |
 | Admin dashboard redesign | Alice Dao | Done | |
