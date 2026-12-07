@@ -2,7 +2,7 @@
 
 The official burndown is tracked in the course Google Sheet (_TODO: link_). This page is a copy of the numbers and a chart.
 
-The burndown counts **stories remaining** from the [sprint backlog](sprint-backlog.md), not story points, because the team did not estimate points. There are 16 stories.
+The burndown counts **stories remaining** from the [sprint backlog](sprint-backlog.md), not story points, because the team did not estimate points. There are 16 stories from the project requirements. Each member's own stories, listed under their name in the sprint backlog, are not counted here.
 
 | Week end | Remaining |
 |----------|-----------|
