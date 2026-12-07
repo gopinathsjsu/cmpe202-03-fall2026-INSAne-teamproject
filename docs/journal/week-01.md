@@ -22,9 +22,9 @@
 
 ### Alice Dao
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Planning with the team: went over the project requirements and agreed who would own which component. Took on frontend UI, plus the wishlist and "booked today" features.
+- **Planning next:** Write stories for the wishlist and the "booked today" count.
+- **Blocked waiting on a teammate:** Nothing.
 
 ## Sprint Backlog
 

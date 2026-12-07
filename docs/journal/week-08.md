@@ -32,7 +32,15 @@ _Commits on `main` this week (from git):_
 
 ### Alice Dao
 
-- **Worked on / completed:** Updated the messages page UI and added search of past messages; added the "booked today" count on listings.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Merged the "booked today" count, the wishlist, and message search with a redesigned Messages page; merged the redesigns of the listing page (photo gallery and nearby places), the host pages and the admin dashboard.
+- **Planning next:** Build the host analytics dashboard (rentals and bookings by ZIP for 30 / 60 / 90 days), sharing its charts with the admin dashboard.
+- **Blocked waiting on a teammate:** Nothing.
+
+_Commits on `main` this week (from git):_
+
+- Added search of past messages and redesigned the Messages page (1 Dec)
+- Added the "booked today" count on listings and the wishlist (1 Dec)
+- Redesigned the listing page with a photo gallery and nearby places (4 Dec)
+- Redesigned the host dashboard, bookings and edit listing pages (4 Dec)
+- Redesigned the admin dashboard (4 Dec)
 

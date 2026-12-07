@@ -22,9 +22,9 @@
 
 ### Alice Dao
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Wrote the stories for the wishlist and the "booked today" count, and worked out what each needs: saved listings per customer, and bookings per listing per day.
+- **Planning next:** Start on the "booked today" count and the wishlist.
+- **Blocked waiting on a teammate:** The "booked today" count needs the booking API, which the team is finishing this sprint (merged 24 Oct).
 
 ## Sprint Backlog
 
