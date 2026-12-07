@@ -15,10 +15,10 @@ The burndown counts **stories remaining** from the [sprint backlog](sprint-backl
 | 22 Nov | 9 |
 | 29 Nov | 9 |
 | 6 Dec | 3 |
-| 13 Dec (as of 7 Dec) | 2 |
+| 13 Dec (as of 7 Dec) | 1 |
 
 ![Burndown chart](burndown.svg)
 
-Five stories (login, search, booking and cancelling, host listing management, and admin approval) were merged on 24 Oct, Google Maps on 30 Oct, and most of the rest on 30 Nov – 1 Dec. The admin analytics dashboard was merged on 2 Dec and the host analytics dashboard on 7 Dec. Still open: video on listings and finishing the AWS deployment.
+Five stories (login, search, booking and cancelling, host listing management, and admin approval) were merged on 24 Oct, Google Maps on 30 Oct, and most of the rest on 30 Nov – 1 Dec. The admin analytics dashboard was merged on 2 Dec and the host analytics dashboard on 7 Dec. On 7 Dec the team also marked video on listings as not needed, because the requirement asks for "photos and/or videos" and listings already have photos. Still open: finishing the AWS deployment.
 
 > Dates are estimates from when work was merged to `main`, which can be later than when it was finished.
