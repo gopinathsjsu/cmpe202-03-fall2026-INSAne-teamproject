@@ -168,11 +168,30 @@ Saving a listing never waits on Google: the address is geocoded in the backgroun
 
 ## UI Wireframes
 
-> **TODO:** Add one wireframe per screen to `docs/wireframes/` and link them below.
+One low-fidelity wireframe per screen, drawn from the current app. Each has a PNG and an editable source in [`docs/wireframes/`](docs/wireframes/) (open the `.drawio` files in [diagrams.net](https://app.diagrams.net)).
 
-| Screen | Role | Wireframe |
-|--------|------|-----------|
-| | | |
+| # | Screen | Role | Wireframe |
+|---|--------|------|-----------|
+| 01 | Home and search | Everyone | [PNG](docs/wireframes/01-home-search.png) · [source](docs/wireframes/01-home-search.drawio) |
+| 02 | Log in | Everyone | [PNG](docs/wireframes/02-login.png) · [source](docs/wireframes/02-login.drawio) |
+| 03 | Create an account | Customer, Host | [PNG](docs/wireframes/03-register.png) · [source](docs/wireframes/03-register.drawio) |
+| 04 | Listing details and booking | Customer (guests can view) | [PNG](docs/wireframes/04-listing-details.png) · [source](docs/wireframes/04-listing-details.drawio) |
+| 05 | My bookings | Customer | [PNG](docs/wireframes/05-my-bookings.png) · [source](docs/wireframes/05-my-bookings.drawio) |
+| 06 | Write a review | Customer | [PNG](docs/wireframes/06-write-review.png) · [source](docs/wireframes/06-write-review.drawio) |
+| 07 | Wishlist | Customer | [PNG](docs/wireframes/07-wishlist.png) · [source](docs/wireframes/07-wishlist.drawio) |
+| 08 | Messages | Customer, Host | [PNG](docs/wireframes/08-messages.png) · [source](docs/wireframes/08-messages.drawio) |
+| 09 | Chat popup | Customer, Host | [PNG](docs/wireframes/09-chat-popup.png) · [source](docs/wireframes/09-chat-popup.drawio) |
+| 10 | Account | Every signed-in user | [PNG](docs/wireframes/10-account.png) · [source](docs/wireframes/10-account.drawio) |
+| 11 | Host dashboard (my listings) | Host | [PNG](docs/wireframes/11-host-dashboard.png) · [source](docs/wireframes/11-host-dashboard.drawio) |
+| 12 | Add a listing | Host | [PNG](docs/wireframes/12-add-listing.png) · [source](docs/wireframes/12-add-listing.drawio) |
+| 13 | Edit a listing | Host | [PNG](docs/wireframes/13-edit-listing.png) · [source](docs/wireframes/13-edit-listing.drawio) |
+| 14 | Host reservations | Host | [PNG](docs/wireframes/14-host-reservations.png) · [source](docs/wireframes/14-host-reservations.drawio) |
+| 15 | Contact admin / Admin support inbox | Host, Admin | [PNG](docs/wireframes/15-support-inbox.png) · [source](docs/wireframes/15-support-inbox.drawio) |
+| 16 | Admin dashboard: analytics | Admin | [PNG](docs/wireframes/16-admin-analytics.png) · [source](docs/wireframes/16-admin-analytics.drawio) |
+| 17 | Admin dashboard: properties | Admin | [PNG](docs/wireframes/17-admin-properties.png) · [source](docs/wireframes/17-admin-properties.drawio) |
+| 18 | Admin dashboard: approvals | Admin | [PNG](docs/wireframes/18-admin-approvals.png) · [source](docs/wireframes/18-admin-approvals.drawio) |
+| 19 | Photo viewer | Everyone | [PNG](docs/wireframes/19-photo-viewer.png) · [source](docs/wireframes/19-photo-viewer.drawio) |
+| 20 | Admin: add or edit a property | Admin | [PNG](docs/wireframes/20-admin-property-dialog.png) · [source](docs/wireframes/20-admin-property-dialog.drawio) |
 
 ---
 
