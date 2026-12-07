@@ -38,7 +38,7 @@ Stories remaining at the end of the sprint: **9**.
 |-------|-------|--------|-------|
 | Photos, amenities, reviews and ratings, booked today | | In progress | |
 | Message a host / customer, support inbox | Ishita Prakash | In progress | |
-| AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
+| AWS deployment configuration | Navaneeth Puklath | In progress | Started the AWS deployment configuration for the backend hosting environment, including EC2, load balancing, and CI/CD planning. |
 | Booked today count | Alice Dao | In progress | |
 | Wishlist | Alice Dao | In progress | |
 | Search past messages, Messages page redesign | Alice Dao | In Progress | Blocked on the messaging inbox  |
@@ -51,7 +51,7 @@ Stories remaining at the end of the sprint: **9**.
 
 | Story | Owner | Status | Notes |
 |-------|-------|--------|-------|
-| AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
+| AWS backend deployment and CI/CD | Navaneeth Puklath | In progress | Configured Docker-based backend deployment with ECR, EC2 Auto Scaling, ALB, SSM, GitHub Actions, and health checks. |
 | Booked today, Wishlist, message search | Alice Dao | In Progress | |
 | Redesign the listing page with a photo gallery and nearby places | Alice Dao | In progress | Waiting on photos and nearby places |
 | Redesign host pages (dashboard, bookings, edit listing) | Alice Dao | In progress | |
@@ -76,7 +76,11 @@ Stories remaining at the end of the sprint: **9**.
 | Host pages redesign | Alice Dao | Done | |
 | Admin dashboard redesign | Alice Dao | Done | |
 | Analytics dashboard, admin (all listings, 30 / 60 / 90 days by ZIP) | Navaneeth Puklath | Done | Merged 2 Dec |
-| AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
+| Booking availability and validation | Navaneeth Puklath | Done | Added date-range validation, availability checking, booking conflict prevention, property-detail booking flow, and automated tests. |
+| Authentication and account experience | Navaneeth Puklath | Done | Added the account menu, customer account page, improved login behavior, and fixed browser autofill issues. |
+| Frontend theming and shared UI improvements | Navaneeth Puklath | Done | Added dark/light mode, shared header and footer, logo, theme toggle, and homepage hero slideshow. |
+| Database migrations and US demo seed data | Navaneeth Puklath | Done | Added automated migration support and US property seed data for testing and demonstrations. |
+| AWS frontend deployment and CloudFront API routing | Navaneeth Puklath | In progress | Deployed the frontend to S3 and CloudFront and routed `/api/*` to the backend ALB; final production verification is deferred. |
 | Host analytics dashboard (30/60/90 days by ZIP) | Alice Dao | In progress | |
 
 Stories remaining at the end of the sprint: **4**.
@@ -88,6 +92,6 @@ Stories remaining at the end of the sprint: **4**.
 | Story | Owner | Status | Notes |
 |-------|-------|--------|-------|
 | Analytics dashboard, host (30 / 60 / 90 days by ZIP), with charts shared with the admin dashboard | Alice Dao | Done| |
-| AWS deployment (S3, CloudFront, ASG, ALB, RDS) | Navaneeth Puklath | In progress | |
+| AWS production verification | Navaneeth Puklath | In progress | Final RDS migration, health endpoint, end-to-end booking, and deployment verification are deferred. |
 
 > Owners are filled in by the team. Sprint boundaries are estimates from git history.
