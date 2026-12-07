@@ -96,7 +96,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] View my listings
 - [x] Add / update name, address, contact info, hours, available booking times, max # guests
 - [x] Add / update descriptions, photos
-- [ ] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, scoped to my listings
+- [x] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, scoped to my listings, plus bookings per day and results for each listing (`/host/analytics`, API `GET /api/properties/mine/analytics?days=30|60|90`)
 - [x] Message a customer about their booking (added post-MVP — in-app inbox)
 
 ### 🛡️ Admin
@@ -104,7 +104,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Login as Admin
 - [x] Remove incomplete or inaccurate listings (via reject)
 - [x] Approve new rentals for inclusion on the app
-- [ ] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, across all listings
+- [x] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, across all listings (Overview tab of `/admin`, API `GET /api/admin/analytics?days=30|60|90`)
 
 > Legend: `[x]` done · `[~]` partially done · `[ ]` not started. Last verified against `develop` @ `22d980e`.
 

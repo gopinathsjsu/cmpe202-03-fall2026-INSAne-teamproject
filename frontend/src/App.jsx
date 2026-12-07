@@ -42,6 +42,7 @@ import HostDashboard from "./pages/HostDashboard";
 import AddListing from "./pages/AddListing";
 import EditListing from "./pages/EditListing";
 import HostBookings from "./pages/HostBookings";
+import HostAnalytics from "./pages/HostAnalytics";
 
 // ==========================================
 // ADMIN PAGES
@@ -378,6 +379,24 @@ export default function App() {
           element={
             user?.role === "host" ? (
               <HostDashboard user={user} />
+            ) : (
+              <Navigate
+                to={
+                  user
+                    ? getDashboardPath(user)
+                    : "/login"
+                }
+                replace
+              />
+            )
+          }
+        />
+
+        <Route
+          path="/host/analytics"
+          element={
+            user?.role === "host" ? (
+              <HostAnalytics />
             ) : (
               <Navigate
                 to={

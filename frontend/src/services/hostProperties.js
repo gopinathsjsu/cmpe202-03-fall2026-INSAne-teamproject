@@ -53,6 +53,15 @@ export async function getMyHostProperties() {
 }
 
 // ==========================================
+// HOST ANALYTICS (days: 30, 60, or 90)
+// ==========================================
+export async function getHostAnalytics(days) {
+  return hostRequest(
+    `/mine/analytics?days=${encodeURIComponent(days)}`
+  );
+}
+
+// ==========================================
 // CREATE PROPERTY
 // ==========================================
 export async function createHostProperty(propertyData) {

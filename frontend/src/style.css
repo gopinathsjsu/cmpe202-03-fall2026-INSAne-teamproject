@@ -7512,3 +7512,8 @@ mark.search-hit {
   color: var(--warning-text, #b54708);
   font-weight: 600;
 }
+
+/* Host analytics: reuses the admin dashboard styles. */
+.host-analytics .admin-chart {
+  margin-top: 16px;
+}
