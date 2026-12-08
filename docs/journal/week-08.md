@@ -26,9 +26,10 @@ _Commits on `main` this week (from git):_
 
 ### Navaneeth Puklath
 
-- **Worked on / completed:** Prepared AWS deployment configuration, switched backend deploy to static credentials, fixed SSM command encoding; added S3 and CloudFront frontend deployment.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+
+- **Worked on / completed:** Prepared the AWS deployment configuration, updated the backend deployment credentials, fixed SSM command encoding, and added frontend deployment to S3 and CloudFront.
+- **Planning next:** Complete AWS production verification, including database migrations, health checks, API connectivity, and end-to-end testing through CloudFront.
+- **Blocked waiting on a teammate:** Nothing.
 
 ### Alice Dao
 
