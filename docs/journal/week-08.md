@@ -20,12 +20,18 @@ _Commits on `main` this week (from git):_
 
 ### Ishita Prakash
 
-- **Worked on / completed:** Added host-to-admin messaging and a support inbox.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Improved the Insane Stays branding and frontend appearance
+* Worked on property image galleries and listing photos
+* Enhanced customer-host messaging with chat notifications
+* Improved property ratings and review display
+* Continued testing frontend functionality and backend integration
+- **Planning next:** * Add a customer-facing Write a Review button and submission form
+* Test completed-booking eligibility for customer reviews
+* Perform final UI improvements and integration testing
+- **Blockers:** * Review submission required connecting the frontend form to the existing booking-based review API
+* Continued checking for consistency between backend data and frontend displays
 
 ### Navaneeth Puklath
-
 
 - **Worked on / completed:** Prepared the AWS deployment configuration, updated the backend deployment credentials, fixed SSM command encoding, and added frontend deployment to S3 and CloudFront.
 - **Planning next:** Complete AWS production verification, including database migrations, health checks, API connectivity, and end-to-end testing through CloudFront.
