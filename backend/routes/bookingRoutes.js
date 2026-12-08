@@ -5,6 +5,7 @@ const {
   createBooking,
   getMyBookings,
   cancelBooking,
+  cancelHostBooking,
   getHostBookings
 } = require("../controllers/bookingController");
 
@@ -57,6 +58,15 @@ router.get(
   authenticate,
   authorize("host"),
   getHostBookings
+);
+
+// PATCH /api/bookings/:id/host-cancel
+// Host: Cancel a reservation on an owned property
+router.patch(
+  "/:id/host-cancel",
+  authenticate,
+  authorize("host"),
+  cancelHostBooking
 );
 
 module.exports = router;

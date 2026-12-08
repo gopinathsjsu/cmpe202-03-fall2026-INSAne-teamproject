@@ -7151,6 +7151,13 @@ mark.search-hit {
   font-size: 12px;
 }
 
+.host-booking-cancel {
+  margin-top: 6px;
+  padding: 7px 12px;
+  border-color: var(--danger-border);
+  font-size: 13px;
+}
+
 .host-booking-row.host-card-skeleton {
   height: 112px;
 }
