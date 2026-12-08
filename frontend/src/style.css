@@ -727,15 +727,17 @@ img {
   text-decoration: none;
 }
 
+/* The logo image as-is (transparent PNG), no tile behind it. */
 .logo-mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--brand);
-  color: #ffffff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 35%, transparent);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.logo-mark img {
+  display: block;
+  width: auto;
+  height: 48px;
 }
 
 .logo-text {
