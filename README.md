@@ -56,7 +56,7 @@ We selected two XP core values to follow throughout the project: **Communication
 
 2. **Feedback** — we find out quickly whether a change works.
    - Every pull request runs CI: frontend lint, tests and build, plus backend tests and a Docker image build. The results show on the PR before it is merged.
-   - The project has automated tests: 182 backend tests and 64 frontend tests.
+   - The project has automated tests: 195 backend tests and 72 frontend tests.
    - New features are tried on the `develop` branch and run locally before they are merged into `main`.
    - When a merged change caused problems, we undid it at once: PR #26 reverted PR #25 the same day, and the admin dashboard came back later in a reworked PR.
 
@@ -104,6 +104,7 @@ All APIs accept and return **JSON**, with input validation and error handling. A
 - [x] Add / update name, address, contact info, hours, available booking times, max # guests
 - [x] Add / update descriptions, photos
 - [x] Analytics dashboard — rentals and bookings by zip code over 30 / 60 / 90 day periods, scoped to my listings, plus bookings per day and results for each listing (`/host/analytics`, API `GET /api/properties/mine/analytics?days=30|60|90`)
+- [x] Cancel a customer's upcoming reservation on my listing — the guest sees it as cancelled and the dates open up again (`PATCH /api/bookings/:id/host-cancel`)
 - [x] Message a customer about their booking (added post-MVP — in-app inbox)
 
 ### 🛡️ Admin
