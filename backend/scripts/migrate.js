@@ -30,6 +30,7 @@ const MIGRATIONS = [
   "add_property_photos.sql",
   "create_password_resets.sql",
   "add_google_sign_in.sql",
+  "add_support_automated_messages.sql",
 ];
 
 // Applied by hand before this runner existed. If a database already has

@@ -215,6 +215,7 @@ async function getSupportMessages(req, res) {
            u.name AS sender_name,
            u.role AS sender_role,
            m.message_text,
+           m.is_automated,
            m.created_at,
            m.read_at
 

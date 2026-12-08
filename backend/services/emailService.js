@@ -114,8 +114,39 @@ async function sendPasswordResetEmail({ to, name, link, minutes }) {
   });
 }
 
+// A short notice with an optional button, e.g. "Your listing
+// was approved". `lines` are plain-text paragraphs.
+async function sendNotificationEmail({ to, name, subject, heading, lines, buttonLabel, buttonPath }) {
+  const greeting = name ? `Hi ${name},` : "Hi,";
+  const link = buttonPath ? `${getAppUrl()}${buttonPath}` : null;
+
+  const text = [
+    greeting,
+    "",
+    ...lines.flatMap((line) => [line, ""]),
+    ...(link ? [`${buttonLabel}: ${link}`, ""] : []),
+    "— Insane Stays",
+  ].join("\n");
+
+  const html = `
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#222">
+  <h2 style="color:#e9465f;margin:0 0 16px">${escapeHtml(heading)}</h2>
+  <p>${escapeHtml(greeting)}</p>
+  ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n  ")}
+  ${
+    link
+      ? `<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="background:#e9465f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">${escapeHtml(buttonLabel)}</a></p>`
+      : ""
+  }
+  <p style="font-size:13px;color:#666">— Insane Stays</p>
+</div>`;
+
+  await sendEmail({ to, subject, text, html });
+}
+
 module.exports = {
   getAppUrl,
   isEmailConfigured,
   sendPasswordResetEmail,
+  sendNotificationEmail,
 };

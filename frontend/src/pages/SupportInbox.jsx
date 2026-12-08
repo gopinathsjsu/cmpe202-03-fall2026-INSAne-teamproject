@@ -115,12 +115,11 @@ export default function SupportInbox() {
     // Schedule the initial inbox fetch.
     // Avoid triggering state updates synchronously
     // within the effect body.
+    // (It used to be cancelled right away, so the inbox
+    // stayed on "Loading…" until the first 5-second refresh.)
     const initialRefresh = window.setTimeout(() => {
       loadInbox();
     }, 0);
-    window.clearTimeout(initialRefresh);
-  // Keep your existing 5-second interval,
-  // visibility listener, and other code
 
     // Refresh unread counts every 5 seconds.
     const intervalId = window.setInterval(() => {
@@ -142,6 +141,7 @@ export default function SupportInbox() {
     );
 
     return () => {
+      window.clearTimeout(initialRefresh);
       window.clearInterval(intervalId);
 
       document.removeEventListener(
@@ -770,9 +770,12 @@ export default function SupportInbox() {
                             ? "flex-end"
                             : "flex-start",
                           maxWidth: "80%",
-                          background: mine
-                            ? "#e8f4ed"
-                            : "#f3f3f3",
+                          background: message.is_automated
+                            ? "var(--info-bg)"
+                            : mine
+                              ? "var(--success-bg)"
+                              : "var(--surface-muted)",
+                          color: "var(--text)",
                           borderRadius: "14px",
                           padding: "12px 16px",
                           overflowWrap: "anywhere",
@@ -787,6 +790,14 @@ export default function SupportInbox() {
                                 ? "Admin"
                                 : "Host")}
                         </strong>
+
+                        {/* Posted by the app (listing submitted
+                            or approved), not typed by a person. */}
+                        {message.is_automated && (
+                          <span className="support-auto-tag">
+                            Automatic
+                          </span>
+                        )}
 
                         <p
                           style={{
