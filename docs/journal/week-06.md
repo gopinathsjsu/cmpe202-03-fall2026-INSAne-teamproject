@@ -14,9 +14,13 @@ _Commits on `main` this week (from git):_
 
 ### Ishita Prakash
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** _TODO: * Improved the booking interface and reservation experience
+* Worked on property availability and date selection
+* Enhanced property details with additional information and features
+* Continued integrating customer functionality with backend services
+- **Planning next:** * Improve booking validation and availability feedback
+* Add more interactive features to property pages
+- **Blocked waiting on a teammate:** Waiting for Cloud 
 
 ### Navaneeth Puklath
 
