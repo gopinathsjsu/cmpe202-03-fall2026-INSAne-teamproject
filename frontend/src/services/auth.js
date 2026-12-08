@@ -165,14 +165,10 @@ export async function registerUser(data) {
 }
 
 // ==========================================
-// LOGIN
+// SAVE A SESSION RETURNED BY THE SERVER
+// (password login and Google sign-in)
 // ==========================================
-export async function loginUser(email, password) {
-  const data = await authRequest("/login", {
-    email: email.trim().toLowerCase(),
-    password,
-  });
-
+function saveSession(data) {
   if (!data.token || !data.user) {
     throw new Error(
       "Authentication token or user information missing."
@@ -214,6 +210,36 @@ export async function loginUser(email, password) {
   );
 
   return session;
+}
+
+// ==========================================
+// SIGN IN WITH GOOGLE
+// Returns the session, or { needsRole, name, email }
+// for a new person who must pick guest or host.
+// ==========================================
+export async function loginWithGoogle(credential, role) {
+  const data = await authRequest("/google", {
+    credential,
+    ...(role ? { role } : {}),
+  });
+
+  if (data.needsRole) {
+    return { needsRole: true, name: data.name, email: data.email };
+  }
+
+  return saveSession(data);
+}
+
+// ==========================================
+// LOGIN
+// ==========================================
+export async function loginUser(email, password) {
+  const data = await authRequest("/login", {
+    email: email.trim().toLowerCase(),
+    password,
+  });
+
+  return saveSession(data);
 }
 
 // ==========================================

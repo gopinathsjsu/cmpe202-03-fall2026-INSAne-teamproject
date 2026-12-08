@@ -29,6 +29,7 @@ const MIGRATIONS = [
   "add_property_country.sql",
   "add_property_photos.sql",
   "create_password_resets.sql",
+  "add_google_sign_in.sql",
 ];
 
 // Applied by hand before this runner existed. If a database already has

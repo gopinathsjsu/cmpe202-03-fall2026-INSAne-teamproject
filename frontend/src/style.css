@@ -8051,3 +8051,121 @@ mark.search-hit {
 .reset-request .admin-actions {
   margin-top: 0;
 }
+
+/* ==========================================
+   SIGN IN WITH GOOGLE
+========================================== */
+.google-signin {
+  margin-bottom: 4px;
+}
+
+.google-signin-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.google-signin-button.is-busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.google-signin-status {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.google-signin .error-message {
+  margin: 12px 0 0;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.google-role-step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.google-role-step h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.google-role-step > p {
+  margin: -6px 0 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.google-role-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.google-role-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.google-role-option svg {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+}
+
+.google-role-option strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.google-role-option:hover {
+  border-color: var(--border-strong);
+}
+
+.google-role-option.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.google-role-option.is-selected svg {
+  color: var(--brand);
+}
+
+.google-role-step .primary-btn {
+  width: 100%;
+}
+
+.google-role-cancel {
+  align-self: center;
+  color: var(--text-muted);
+  font-weight: 600;
+}

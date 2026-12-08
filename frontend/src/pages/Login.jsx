@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/auth";
 import { afterLoginPath } from "../utils/account";
+import GoogleSignIn from "../components/GoogleSignIn";
 
 export default function Login({ onLogin }) {
   const navigate = useNavigate();
@@ -13,6 +14,12 @@ export default function Login({ onLogin }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [roleStep, setRoleStep] = useState(false);
+
+  function finishLogin(user) {
+    onLogin?.(user);
+    navigate(afterLoginPath(user), { replace: true });
+  }
 
   // ==========================================
   // HANDLE LOGIN
@@ -68,10 +75,12 @@ export default function Login({ onLogin }) {
     <main className="auth-page">
       <div className="auth-card">
 
+        {!roleStep && (
         <div className="auth-header">
           <h1>Welcome back</h1>
           <p>Log in to your Insane Stays account</p>
         </div>
+        )}
 
         {notice && !error && (
           <p className="success-message" role="status">
@@ -79,6 +88,10 @@ export default function Login({ onLogin }) {
           </p>
         )}
 
+        <GoogleSignIn onSignedIn={finishLogin} onRoleStep={setRoleStep} />
+
+        {!roleStep && (
+        <>
         {/* noValidate: show our own message instead of the
             browser's silent required-field check. */}
         <form onSubmit={handleSubmit} noValidate>
@@ -145,6 +158,8 @@ export default function Login({ onLogin }) {
             Sign up
           </Link>
         </div>
+        </>
+        )}
 
       </div>
     </main>

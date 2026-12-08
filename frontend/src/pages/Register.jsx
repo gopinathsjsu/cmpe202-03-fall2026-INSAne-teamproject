@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/auth";
 import { afterLoginPath } from "../utils/account";
+import GoogleSignIn from "../components/GoogleSignIn";
 
 export default function Register({ onLogin }) {
   const navigate = useNavigate();
@@ -16,6 +17,12 @@ export default function Register({ onLogin }) {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [roleStep, setRoleStep] = useState(false);
+
+  function finishGoogle(user) {
+    onLogin?.(user);
+    navigate(afterLoginPath(user), { replace: true });
+  }
 
   // ==========================================
   // HANDLE INPUT CHANGES
@@ -90,13 +97,24 @@ export default function Register({ onLogin }) {
     <main className="auth-page">
       <div className="auth-card">
 
+        {!roleStep && (
         <div className="auth-header">
           <h1>Create an account</h1>
           <p>
             Join Insane Stays and find your next getaway
           </p>
         </div>
+        )}
 
+        <GoogleSignIn
+          mode="signup"
+          defaultRole={form.role}
+          onSignedIn={finishGoogle}
+          onRoleStep={setRoleStep}
+        />
+
+        {!roleStep && (
+        <>
         <form onSubmit={handleSubmit}>
 
           {/* Full Name */}
@@ -218,6 +236,8 @@ export default function Register({ onLogin }) {
             Log in
           </Link>
         </div>
+        </>
+        )}
 
       </div>
     </main>
