@@ -3,7 +3,8 @@ const express = require("express");
 
 const {
   register,
-  login
+  login,
+  googleSignIn
 } = require("../controllers/authController");
 
 const {
@@ -22,6 +23,7 @@ const router = express.Router();
 // Public endpoints
 router.post("/register", register);
 router.post("/login", login);
+router.post("/google", googleSignIn);
 
 // Forgot password (public)
 router.post("/forgot-password", requestPasswordReset);
