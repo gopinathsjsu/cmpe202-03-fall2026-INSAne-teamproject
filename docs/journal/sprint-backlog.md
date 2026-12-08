@@ -34,7 +34,7 @@ Stories remaining at the end of the sprint: **9**.
 
 | Story | Owner | Status | Notes |
 |-------|-------|--------|-------|
-| Photos, amenities, reviews and ratings, booked today | | In progress | |
+| Photos, amenities, reviews and ratings, booked today | Ishita | In progress | |
 | Customer–Host messaging and support inbox | Ishita | In progress | Worked on messaging functionality, conversation management, and integration with the existing authentication system|
 | AWS deployment configuration | Navaneeth Puklath | In progress | Started the AWS deployment configuration for the backend hosting environment, including EC2, load balancing, and CI/CD planning. |
 | Booked today count | Alice Dao | In progress | |
@@ -54,6 +54,7 @@ Stories remaining at the end of the sprint: **9**.
 | Redesign the listing page with a photo gallery and nearby places | Alice Dao | In progress | Waiting on photos and nearby places |
 | Redesign host pages (dashboard, bookings, edit listing) | Alice Dao | In progress | |
 | Redesign the admin dashboard | Alice Dao | In progress | Waiting on admin analytics |
+| Messaging improvements and integration | Ishita | In progress | Working on customer–host messaging integration, message handling, and coordination with the redesigned messaging interface |
 
 Stories remaining at the end of the sprint: **9**.
 
@@ -80,6 +81,12 @@ Stories remaining at the end of the sprint: **9**.
 | Database migrations and US demo seed data | Navaneeth Puklath | Done | Added automated migration support and US property seed data for testing and demonstrations. |
 | AWS frontend deployment and CloudFront API routing | Navaneeth Puklath | In progress | Deployed the frontend to S3 and CloudFront and routed `/api/*` to the backend ALB; final production verification is deferred. |
 | Host analytics dashboard (30/60/90 days by ZIP) | Alice Dao | In progress | |
+Customer–Host messaging and support inbox	|Ishita	|Done|	Completed messaging integration, conversation access, and automatic message refresh|
+|Property search improvements	|Ishita |	Done	|Integrated property-name search, highest-rated sorting, and Search This Area functionality|
+|Frontend CI and testing fixes	|Ishita |	Done	|Fixed frontend lint and build errors, verified backend migration tests, and helped resolve CI failures|
+|Booking confirmation animation	| Ishita|	In progress	| Added confetti animation and a success message after successful bookings.
+Floating chat popup and unread notifications	Ishita Prakash	In progress	Developed a reusable chat widget with unread badges, conversation previews, and automatic refresh every five seconds | 
+
 
 Stories remaining at the end of the sprint: **3**.
 
@@ -91,5 +98,7 @@ Stories remaining at the end of the sprint: **3**.
 |-------|-------|--------|-------|
 | Analytics dashboard, host (30 / 60 / 90 days by ZIP), with charts shared with the admin dashboard | Alice Dao | Done| |
 | AWS production verification | Navaneeth Puklath | In progress | Final RDS migration, health endpoint, end-to-end booking, and deployment verification are deferred. |
+|Floating chat popup integration and testing	|Ishita |	Done|	Integrated the chat popup into App.jsx and locally tested unread notifications, conversation navigation, and automatic refresh|
+
 
 > Owners are filled in by the team. Sprint boundaries are estimates from git history.
