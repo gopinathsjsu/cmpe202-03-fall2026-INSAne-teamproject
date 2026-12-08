@@ -15,9 +15,13 @@ _Commits on `main` this week (from git):_
 
 ### Ishita Prakash
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Worked on integrating the React frontend with the Express backend
+* Helped implement user authentication and role-based access
+* Developed host-related features for managing property listings
+* Tested customer and host navigation workflows
+- **Planning next:** * Integrate property listing APIs
+* Improve booking functionality and backend communication
+- **Blocked waiting on a teammate:** * Encountered backend setup and PostgreSQL configuration issues
 
 ### Navaneeth Puklath
 
