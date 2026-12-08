@@ -15,6 +15,19 @@ Weekly records for INSAne, starting 12 October 2026, the week of the first front
 
 Also in this folder: [sprint-backlog.md](sprint-backlog.md) and [burndown.md](burndown.md).
 
+## Navaneeth Puklath contribution summary
+
+The following summary connects the completed work to the weekly journal timeline and the sprint backlog.
+
+| Journal period | Contributions |
+|----------------|---------------|
+| Week 5 — 9 Nov – 15 Nov | Started AWS deployment configuration for the backend hosting environment, including EC2, load balancing, and CI/CD planning. |
+| Week 6 — 16 Nov – 22 Nov | Implemented the Docker-based backend deployment with ECR, EC2 Auto Scaling, ALB, SSM, GitHub Actions, and health checks; added frontend and backend CI workflows. |
+| Week 8 — 30 Nov – 6 Dec | Deployed the frontend to S3 and CloudFront with `/api/*` routing to the backend ALB; added booking availability and date validation, booking conflict prevention, automated tests, authentication and account improvements, dark/light mode, shared header and footer, logo, theme toggle, hero slideshow, database migration automation, US demo seed data, and admin analytics/property-management functionality. |
+| Demo day — 7 Dec | Final AWS production verification remains deferred, including RDS migration verification, health endpoint checks, end-to-end booking tests, and confirmation of the GitHub Actions deployment from `main`. |
+
+Detailed feature ownership and sprint status are tracked in the [sprint backlog](sprint-backlog.md).
+
 ## Sprint Artifacts
 
 | Artifact | Link |
