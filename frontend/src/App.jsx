@@ -20,6 +20,8 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import PropertyDetails from "./pages/PropertyDetails";
 
 // ==========================================
@@ -54,6 +56,12 @@ import AdminDashboard from "./pages/AdminDashboard";
 // ==========================================
 import Account from "./pages/Account";
 import { afterLoginPath } from "./utils/account";
+
+// ==========================================
+// HELP, LEGAL AND COMPANY PAGES (footer)
+// ==========================================
+import InfoPage from "./pages/InfoPage";
+import { INFO_PAGES, infoPath } from "./content/infoPages";
 
 // ==========================================
 // AUTHENTICATION SERVICES
@@ -510,7 +518,37 @@ export default function App() {
         />
 
         {/* ==================================
-            UNKNOWN ROUTES
+            FORGOT PASSWORD (public)
+            Reset links work even when signed in.
+        ================================== */}
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={
+            <ResetPassword onLogout={() => setUser(null)} />
+          }
+        />
+
+        {/* ==================================
+            HELP, LEGAL AND COMPANY PAGES
+            Public: linked from the footer.
+        ================================== */}
+
+        {INFO_PAGES.map((page) => (
+          <Route
+            key={page.slug}
+            path={infoPath(page.slug)}
+            element={<InfoPage slug={page.slug} />}
+          />
+        ))}
+
+        {/* ==================================
+             UNKNOWN ROUTES
         ================================== */}
 
         <Route

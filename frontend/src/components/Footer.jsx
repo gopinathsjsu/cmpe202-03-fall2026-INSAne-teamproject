@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarCheck, MessageCircle, ShieldCheck } from "lucide-react";
+import { CalendarCheck, Globe, MessageCircle, ShieldCheck } from "lucide-react";
 
-import Logo from "./Logo";
 import {
   THEME_EVENT,
   THEME_OPTIONS,
@@ -29,53 +28,99 @@ const HIGHLIGHTS = [
   },
 ];
 
-// Footer link columns. Links depend on who is
-// signed in so every link goes somewhere useful.
+// Footer link columns. Account links depend on who
+// is signed in so every link goes somewhere useful.
 function footerColumns(user) {
   const role = user?.role;
 
-  const explore = [
+  const support = [
+    { to: "/help", label: "Help Center" },
+    { to: "/safety", label: "Safety & trust" },
+    { to: "/cancellation", label: "Cancellation options" },
+    { to: "/accessibility", label: "Accessibility" },
+    role === "host"
+      ? { to: "/support", label: "Contact admin" }
+      : role === "admin"
+        ? { to: "/support", label: "Support inbox" }
+        : { to: "/help#contact", label: "Contact us" },
+  ];
+
+  const hosting = [
+    ...(role === "host"
+      ? [
+          { to: "/host/add-listing", label: "Add a listing" },
+          { to: "/host", label: "Your listings" },
+          { to: "/host/bookings", label: "Reservations" },
+          { to: "/host/analytics", label: "Analytics" },
+        ]
+      : role === "admin"
+        ? [{ to: "/admin", label: "Admin dashboard" }]
+        : role === "customer"
+          ? []
+          : [
+              { to: "/register", label: "List your property" },
+              { to: "/login", label: "Host log in" },
+            ]),
+    { to: "/host-resources", label: "Host resources" },
+    { to: "/hosting-standards", label: "Hosting standards" },
+  ];
+
+  const travel = [
     { to: "/", label: "Find a stay" },
     ...(role === "customer"
       ? [
           { to: "/my-bookings", label: "Your trips" },
           { to: "/wishlist", label: "Wishlist" },
+          { to: "/messages", label: "Messages" },
         ]
       : []),
+    ...(role === "host" ? [{ to: "/messages", label: "Inbox" }] : []),
+    ...(user
+      ? [{ to: "/account", label: "Account settings" }]
+      : [
+          { to: "/login", label: "Log in" },
+          { to: "/register", label: "Create an account" },
+        ]),
   ];
 
-  const hosting =
-    role === "host"
-      ? [
-          { to: "/host/add-listing", label: "Add a listing" },
-          { to: "/host", label: "Your listings" },
-          { to: "/host/bookings", label: "Reservations" },
-        ]
-      : role === "admin"
-        ? [{ to: "/admin", label: "Admin dashboard" }]
-        : [
-            { to: "/register", label: "List your property" },
-            { to: "/login", label: "Host log in" },
-          ];
-
-  const account = user
-    ? [
-        { to: "/account", label: "Account settings" },
-        ...(role === "admin"
-          ? [{ to: "/support", label: "Support inbox" }]
-          : [{ to: "/messages", label: role === "host" ? "Inbox" : "Messages" }]),
-        ...(role === "host" ? [{ to: "/support", label: "Contact admin" }] : []),
-      ]
-    : [
-        { to: "/login", label: "Log in" },
-        { to: "/register", label: "Create an account" },
-      ];
+  const company = [
+    { to: "/about", label: "About us" },
+    { to: "/how-it-works", label: "How it works" },
+    { to: "/privacy", label: "Privacy Policy" },
+    { to: "/terms", label: "Terms of Service" },
+  ];
 
   return [
-    { title: "Explore", links: explore },
+    { title: "Support", links: support },
     { title: "Hosting", links: hosting },
-    { title: "Your account", links: account },
+    { title: "Travel", links: travel },
+    { title: "Insane Stays", links: company },
   ];
+}
+
+const LEGAL_LINKS = [
+  { to: "/privacy", label: "Privacy" },
+  { to: "/terms", label: "Terms" },
+  { to: "/cookies", label: "Cookies" },
+];
+
+// Toggle mark shown next to "Your privacy choices",
+// the common way sites point to privacy controls.
+function PrivacyChoicesIcon() {
+  return (
+    <svg
+      className="privacy-choices-icon"
+      viewBox="0 0 30 14"
+      width="30"
+      height="14"
+      aria-hidden="true"
+    >
+      <rect x="0.75" y="0.75" width="28.5" height="12.5" rx="6.25" fill="var(--surface)" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M15 0.75h7.75a6.25 6.25 0 0 1 0 12.5H12.5z" fill="currentColor" />
+      <path d="M6 7.2l2 2 3.6-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19.5 4.6l4 4.8M23.5 4.6l-4 4.8" stroke="var(--surface)" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function FooterThemeSelect() {
@@ -128,16 +173,6 @@ export default function Footer({ user }) {
         </ul>
 
         <div className="footer-main">
-          <div className="footer-brand">
-            <Link to="/" className="site-logo" aria-label="Insane Stays home">
-              <Logo />
-            </Link>
-            <p>
-              Homes, cabins and city stays across the US and around the
-              world. Book with confidence, host with ease.
-            </p>
-          </div>
-
           {footerColumns(user).map((column) => (
             <nav
               key={column.title}
@@ -157,10 +192,33 @@ export default function Footer({ user }) {
         </div>
 
         <div className="footer-bottom">
-          <p>
-            © {year} Insane Stays · CMPE 202 team project
-          </p>
-          <FooterThemeSelect />
+          <div className="footer-legal">
+            <ul>
+              <li>© {year} Insane Stays</li>
+              {LEGAL_LINKS.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to}>{link.label}</Link>
+                </li>
+              ))}
+              <li>
+                <Link to="/privacy-choices" className="footer-privacy-choices">
+                  Your privacy choices
+                  <PrivacyChoicesIcon />
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-settings">
+            <span className="footer-setting" title="Language">
+              <Globe size={16} strokeWidth={2} aria-hidden="true" />
+              English (US)
+            </span>
+            <span className="footer-setting" title="Currency">
+              $ USD
+            </span>
+            <FooterThemeSelect />
+          </div>
         </div>
       </div>
     </footer>

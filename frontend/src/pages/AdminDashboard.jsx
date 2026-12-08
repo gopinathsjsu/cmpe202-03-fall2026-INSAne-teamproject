@@ -3,13 +3,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   CalendarCheck,
+  Check,
   CircleDollarSign,
   ClipboardCheck,
+  Copy,
   Eye,
   EyeOff,
   Hourglass,
   House,
+  KeyRound,
   LayoutDashboard,
+  Mail,
   Moon,
   PartyPopper,
   Pencil,
@@ -29,12 +33,15 @@ import {
 } from "../components/AnalyticsCharts";
 import { PERIODS, formatPrice, plural } from "../utils/analytics";
 import {
+  approvePasswordReset,
   approveProperty,
   createAdminProperty,
   deleteAdminProperty,
+  dismissPasswordReset,
   getAdminAnalytics,
   getAllAdminProperties,
   getHosts,
+  getPasswordResets,
   rejectProperty,
   setAdminPropertyStatus,
   updateAdminProperty,
@@ -459,6 +466,173 @@ function ApprovalsTab({ pending, reload, onMessage }) {
 }
 
 // ==========================================
+// PASSWORD RESETS TAB
+// Forgot-password requests wait here when email
+// isn't set up (or an email failed to send).
+// ==========================================
+function formatWhen(value) {
+  return new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function PasswordResetsTab({ resets, reload, onMessage }) {
+  const [busyId, setBusyId] = useState(null);
+  const [issued, setIssued] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  async function approve(request) {
+    if (
+      !window.confirm(
+        `Create a reset link for ${request.name} (${request.email})? Only send it to the account owner.`
+      )
+    ) {
+      return;
+    }
+
+    setBusyId(request.id);
+    onMessage({ error: "", message: "" });
+
+    try {
+      const data = await approvePasswordReset(request.id);
+      setIssued({
+        link: `${window.location.origin}${data.resetPath}`,
+        expiresAt: data.expiresAt,
+        user: data.user,
+      });
+      setCopied(false);
+      await reload();
+    } catch (err) {
+      onMessage({ error: err.message || "Failed to create the reset link.", message: "" });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function dismiss(request) {
+    if (!window.confirm(`Dismiss the reset request from ${request.email}?`)) return;
+
+    setBusyId(request.id);
+    onMessage({ error: "", message: "" });
+
+    try {
+      await dismissPasswordReset(request.id);
+      await reload();
+      onMessage({ error: "", message: `Request from ${request.email} dismissed.` });
+    } catch (err) {
+      onMessage({ error: err.message || "Failed to dismiss the request.", message: "" });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(issued.link);
+      setCopied(true);
+    } catch {
+      onMessage({ error: "Couldn't copy. Select the link and copy it.", message: "" });
+    }
+  }
+
+  const mailto = issued
+    ? `mailto:${encodeURIComponent(issued.user.email)}?subject=${encodeURIComponent(
+        "Reset your Insane Stays password"
+      )}&body=${encodeURIComponent(
+        `Hi ${issued.user.name},\n\nUse this link to choose a new password. It works once, for 1 hour:\n\n${issued.link}\n\nIf you didn't ask for this, ignore this email.\n\n— Insane Stays`
+      )}`
+    : "";
+
+  return (
+    <section aria-labelledby="resets-heading">
+      <div className="admin-section-head">
+        <h2 id="resets-heading">Password reset requests</h2>
+      </div>
+
+      <p className="reset-mode-note">
+        {resets.emailEnabled
+          ? "Reset links are emailed to users automatically. Requests show up here only if an email couldn't be sent."
+          : "Email isn't set up yet, so forgot-password requests wait here. Approve a request to get a one-time link, then send it to the user."}
+      </p>
+
+      {issued && (
+        <div className="reset-issued" role="status">
+          <div className="reset-issued-head">
+            <strong>Reset link for {issued.user.name}</strong>
+            <span>Works once, until {formatWhen(issued.expiresAt)}. It won't be shown again.</span>
+          </div>
+          <input
+            className="reset-issued-link"
+            value={issued.link}
+            readOnly
+            onFocus={(event) => event.target.select()}
+            aria-label="Reset link"
+          />
+          <div className="admin-actions">
+            <button type="button" className="admin-approve-btn" onClick={copyLink}>
+              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              {copied ? "Copied" : "Copy link"}
+            </button>
+            <a className="admin-secondary-btn" href={mailto}>
+              <Mail size={16} aria-hidden="true" />
+              Email {issued.user.email}
+            </a>
+            <button type="button" className="admin-secondary-btn" onClick={() => setIssued(null)}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {resets.requests.length === 0 ? (
+        <div className="admin-empty-state">
+          <span className="admin-empty-icon" aria-hidden="true">
+            <KeyRound size={28} />
+          </span>
+          <h3>No reset requests</h3>
+          <p>When someone uses Forgot password, their request will show up here.</p>
+        </div>
+      ) : (
+        <ul className="reset-requests">
+          {resets.requests.map((request) => (
+            <li key={request.id} className="reset-request">
+              <div>
+                <strong>{request.name}</strong>
+                <span>
+                  {request.email} · {request.role === "host" ? "Host" : request.role === "admin" ? "Admin" : "Guest"}
+                </span>
+                <span>Requested {formatWhen(request.requested_at)}</span>
+              </div>
+              <div className="admin-actions">
+                <button
+                  type="button"
+                  className="admin-approve-btn"
+                  onClick={() => approve(request)}
+                  disabled={busyId !== null}
+                >
+                  {busyId === request.id ? "Working…" : "Approve and create link"}
+                </button>
+                <button
+                  type="button"
+                  className="admin-reject-btn"
+                  onClick={() => dismiss(request)}
+                  disabled={busyId !== null}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ==========================================
 // ADMIN DASHBOARD
 // ==========================================
 export default function AdminDashboard() {
@@ -470,17 +644,29 @@ export default function AdminDashboard() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [resets, setResets] = useState({ requests: [], emailEnabled: false });
+
+  // Password resets load on their own so a problem there
+  // never blocks the listings.
+  const loadResets = useCallback(async () => {
+    try {
+      setResets(await getPasswordResets());
+    } catch (err) {
+      console.error("Password reset requests:", err);
+    }
+  }, []);
 
   const reload = useCallback(async () => {
     const [allProperties, hostList] = await Promise.all([
       getAllAdminProperties(),
       getHosts(),
+      loadResets(),
     ]);
 
     setProperties(allProperties);
     setHosts(hostList);
     setUpdatedAt(new Date());
-  }, []);
+  }, [loadResets]);
 
   // Fetch the latest listings and analytics. Hosts can submit or
   // edit listings while this page is open, so it must not rely on
@@ -516,6 +702,10 @@ export default function AdminDashboard() {
   useEffect(() => {
     let active = true;
 
+    getPasswordResets()
+      .then((data) => active && setResets(data))
+      .catch((err) => console.error("Password reset requests:", err));
+
     Promise.all([getAllAdminProperties(), getHosts()])
       .then(([allProperties, hostList]) => {
         if (active) {
@@ -538,6 +728,13 @@ export default function AdminDashboard() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "properties", label: "Properties", icon: Building2, count: properties.length },
     { id: "approvals", label: "Approvals", icon: ClipboardCheck, count: pending.length, alert: pending.length > 0 },
+    {
+      id: "resets",
+      label: "Password resets",
+      icon: KeyRound,
+      count: resets.requests.length,
+      alert: resets.requests.length > 0,
+    },
   ];
 
   return (
@@ -600,7 +797,7 @@ export default function AdminDashboard() {
 
       {tab === "overview" && <OverviewTab refreshKey={refreshKey} />}
 
-      {tab !== "overview" && loading && <p>Loading properties…</p>}
+      {(tab === "properties" || tab === "approvals") && loading && <p>Loading properties…</p>}
 
       {tab === "properties" && !loading && (
         <PropertiesTab
@@ -613,6 +810,10 @@ export default function AdminDashboard() {
 
       {tab === "approvals" && !loading && (
         <ApprovalsTab pending={pending} reload={reload} onMessage={setNotice} />
+      )}
+
+      {tab === "resets" && (
+        <PasswordResetsTab resets={resets} reload={loadResets} onMessage={setNotice} />
       )}
     </div>
   );

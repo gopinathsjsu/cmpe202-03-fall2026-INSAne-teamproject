@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/auth";
 import { afterLoginPath } from "../utils/account";
 
 export default function Login({ onLogin }) {
   const navigate = useNavigate();
+
+  // Shown after a password reset.
+  const notice = useLocation().state?.notice || "";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,6 +73,12 @@ export default function Login({ onLogin }) {
           <p>Log in to your Insane Stays account</p>
         </div>
 
+        {notice && !error && (
+          <p className="success-message" role="status">
+            {notice}
+          </p>
+        )}
+
         {/* noValidate: show our own message instead of the
             browser's silent required-field check. */}
         <form onSubmit={handleSubmit} noValidate>
@@ -90,9 +99,14 @@ export default function Login({ onLogin }) {
             required
           />
 
-          <label htmlFor="password">
-            Password
-          </label>
+          <div className="auth-label-row">
+            <label htmlFor="password">
+              Password
+            </label>
+            <Link to="/forgot-password" className="auth-forgot-link">
+              Forgot password?
+            </Link>
+          </div>
 
           <input
             id="password"

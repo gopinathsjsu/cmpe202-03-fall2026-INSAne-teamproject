@@ -14,6 +14,12 @@ const {
 } = require("../controllers/adminController");
 
 const {
+  getPasswordResetRequests,
+  approvePasswordReset,
+  dismissPasswordReset
+} = require("../controllers/passwordResetController");
+
+const {
   authenticate,
   authorize
 } = require("../middleware/authMiddleware");
@@ -24,6 +30,11 @@ const router = express.Router();
 // and the administrator role
 router.use(authenticate);
 router.use(authorize("admin"));
+
+// Forgot-password requests waiting for approval
+router.get("/password-resets", getPasswordResetRequests);
+router.post("/password-resets/:id/approve", approvePasswordReset);
+router.post("/password-resets/:id/dismiss", dismissPasswordReset);
 
 // Analytics: totals, bookings per day, by ZIP code
 router.get("/analytics", getAnalytics);

@@ -28,6 +28,7 @@ const MIGRATIONS = [
   "create_property_nearby_places.sql",
   "add_property_country.sql",
   "add_property_photos.sql",
+  "create_password_resets.sql",
 ];
 
 // Applied by hand before this runner existed. If a database already has
