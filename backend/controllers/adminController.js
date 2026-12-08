@@ -1,4 +1,5 @@
 const { pool } = require("../config/db");
+const { notifyListingApproved } = require("../services/listingNotifications");
 
 // GET /api/admin/properties/pending
 const getPendingProperties = async (req, res) => {
@@ -50,6 +51,9 @@ const approveProperty = async (req, res) => {
         message: "Pending property not found"
       });
     }
+
+    // Tell the host (chat + email) without delaying the response.
+    notifyListingApproved(result.rows[0], req.user.id);
 
     return res.status(200).json({
       message: "Property approved successfully",
@@ -333,13 +337,31 @@ const setPropertyStatus = async (req, res) => {
       });
     }
 
+    // Also read the old status, to tell the host only when
+    // a listing goes live (not when it was already live).
     const result = await pool.query(
-      `UPDATE properties SET status = $2 WHERE id = $1 RETURNING *`,
+      `UPDATE properties p
+       SET status = $2
+       FROM (
+         SELECT id, status AS previous_status
+         FROM properties
+         WHERE id = $1
+         FOR UPDATE
+       ) old
+       WHERE p.id = old.id
+       RETURNING p.*, old.previous_status`,
       [id, status]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ message: "Property not found" });
+    }
+
+    const { previous_status: previousStatus, ...property } = result.rows[0];
+    result.rows[0] = property;
+
+    if (status === "approved" && previousStatus !== "approved") {
+      notifyListingApproved(property, req.user.id);
     }
 
     return res.status(200).json({

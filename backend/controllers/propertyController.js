@@ -1,4 +1,5 @@
 const { pool } = require("../config/db");
+const { notifyListingSubmitted } = require("../services/listingNotifications");
 
 const {
   queuePropertyLocationUpdate,
@@ -623,6 +624,9 @@ const createProperty = async (req, res) => {
       "pending"
     );
 
+    // Tell admins (Support inbox + email) without delaying the response.
+    notifyListingSubmitted(property);
+
     return res.status(201).json({
       message: "Property submitted for approval",
       property,
@@ -1166,6 +1170,8 @@ const updateProperty = async (req, res) => {
           "Property not found or access denied",
       });
     }
+
+    notifyListingSubmitted(property, { resubmitted: true });
 
     return res.status(200).json({
       message:
