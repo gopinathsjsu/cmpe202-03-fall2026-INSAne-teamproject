@@ -61,6 +61,7 @@ import PropertyMap from "../components/PropertyMap";
 import NearbyPlaces from "../components/NearbyPlaces";
 import WeatherForStay from "../components/WeatherForStay";
 import WishlistButton from "../components/WishlistButton";
+import GuestReviewPrompt from "../components/GuestReviewPrompt";
 import { formatLocation } from "../utils/address";
 import { getListingPhotos } from "../utils/photos";
 import {
@@ -586,6 +587,9 @@ export default function PropertyDetails() {
   const [reviewsError, setReviewsError] =
     useState("");
 
+  // Bumped after the guest posts a review, to reload the list.
+  const [reviewsRefresh, setReviewsRefresh] = useState(0);
+
   // ==========================================
   // CUSTOMER-HOST MESSAGING STATE
   // ==========================================
@@ -695,7 +699,7 @@ export default function PropertyDetails() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, reviewsRefresh]);
 
   // ==========================================
   // CHECK AVAILABILITY AS DATES CHANGE
@@ -1611,6 +1615,14 @@ export default function PropertyDetails() {
             : "No reviews yet"}
         </h2>
 
+        {/* Guests who booked here can review it. */}
+        <GuestReviewPrompt
+          propertyId={property.id}
+          user={user}
+          token={getAuthToken()}
+          onReviewed={() => setReviewsRefresh((value) => value + 1)}
+        />
+
         {reviewsLoading ? (
           <p role="status" className="pd-muted">
             Loading reviews...
@@ -1621,8 +1633,7 @@ export default function PropertyDetails() {
           </p>
         ) : totalReviews === 0 ? (
           <p className="pd-muted">
-            Be the first guest to review this place after
-            your stay.
+            Be the first guest to review this place.
           </p>
         ) : (
           <div className="reviews-list">
