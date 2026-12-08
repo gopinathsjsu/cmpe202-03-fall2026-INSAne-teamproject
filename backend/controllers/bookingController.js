@@ -340,6 +340,86 @@ const cancelBooking = async (req, res) => {
 };
 
 // ==========================================
+// PATCH /api/bookings/:id/host-cancel
+// HOST: CANCEL A RESERVATION ON OWN PROPERTY
+// Same rules as the customer: only a confirmed
+// stay that has not started yet. Cancelling frees
+// the dates because availability counts confirmed
+// bookings only.
+// ==========================================
+
+// "Today" in the app's local timezone, not the
+// database server's (cloud databases run on UTC).
+const BOOKING_DAY_TIMEZONE = "America/Los_Angeles";
+
+const cancelHostBooking = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!/^[1-9]\d*$/.test(id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID",
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE bookings b
+       SET status = 'cancelled'
+       FROM properties p
+       WHERE b.id = $1
+         AND p.id = b.property_id
+         AND p.host_id = $2
+         AND b.status = 'confirmed'
+         AND b.check_in >=
+           (NOW() AT TIME ZONE '${BOOKING_DAY_TIMEZONE}')::date
+       RETURNING b.*`,
+      [id, req.user.id]
+    );
+
+    if (result.rows.length > 0) {
+      return res.status(200).json({
+        message: "Reservation cancelled successfully",
+        booking: result.rows[0],
+      });
+    }
+
+    const found = await pool.query(
+      `SELECT b.status
+       FROM bookings b
+       JOIN properties p
+         ON p.id = b.property_id
+       WHERE b.id = $1
+         AND p.host_id = $2`,
+      [id, req.user.id]
+    );
+
+    if (found.rows.length === 0) {
+      return res.status(404).json({
+        message: "Booking not found or access denied",
+      });
+    }
+
+    if (found.rows[0].status === "cancelled") {
+      return res.status(409).json({
+        message: "Booking is already cancelled",
+      });
+    }
+
+    return res.status(409).json({
+      message:
+        "A stay that has already started cannot be cancelled",
+    });
+
+  } catch (error) {
+    console.error("Cancel host booking error:", error);
+
+    return res.status(500).json({
+      message: "Failed to cancel reservation",
+    });
+  }
+};
+
+// ==========================================
 // GET /api/bookings/host
 // HOST: VIEW RESERVATIONS
 // ==========================================
@@ -398,5 +478,6 @@ module.exports = {
   createBooking,
   getMyBookings,
   cancelBooking,
+  cancelHostBooking,
   getHostBookings,
 };
