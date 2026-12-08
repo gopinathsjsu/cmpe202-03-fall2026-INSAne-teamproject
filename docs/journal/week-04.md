@@ -10,9 +10,13 @@
 
 ### Ishita Prakash
 
-- **Worked on / completed:** Added property listings, reviews and ratings, and fixed property cards; created the customer-to-host messaging inbox.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Continued developing the property listing and booking interfaces
+* Worked on displaying property details from backend data
+* Improved customer booking and cancellation workflows
+* Tested property visibility and host listing functionality, and ratings, and fixed property cards; created the customer-to-host messaging inbox
+- **Planning next:** * Improve property search and filtering
+* Continue testing booking and listing features
+- **Blocked waiting on a teammate:** additional backend API integration needed to venture further 
 
 ### Navaneeth Puklath
 - **Worked on / completed:** Finalized the AWS deployment architecture and CI/CD plan, including the backend container, EC2 hosting, load balancer, database, and automated deployment workflow.
