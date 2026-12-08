@@ -20,9 +20,9 @@ _Commits on `main` this week (from git):_
 
 ### Navaneeth Puklath
 
-- **Worked on / completed:** Completed the AWS autoscaling deployment; ran CI on the `develop` branch and fixed frontend CI lint failures.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Completed the AWS autoscaling deployment, configured backend hosting with EC2 and load balancing, ran CI on the `develop` branch, and fixed frontend CI lint failures.
+- **Planning next:** Complete the remaining AWS deployment automation and prepare the frontend and backend for production deployment.
+- **Blocked waiting on a teammate:** Nothing.
 
 ### Alice Dao
 
