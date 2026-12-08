@@ -15,10 +15,9 @@
 - **Blocked waiting on a teammate:** _TODO: add._
 
 ### Navaneeth Puklath
-
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Finalized the AWS deployment architecture and CI/CD plan, including the backend container, EC2 hosting, load balancer, database, and automated deployment workflow.
+- **Planning next:** Begin implementing the AWS deployment configuration and backend infrastructure.
+- **Blocked waiting on a teammate:** Nothing.
 
 ### Alice Dao
 
