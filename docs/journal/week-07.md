@@ -17,10 +17,10 @@
 - **Blocked waiting on a teammate:** _TODO: add._
 
 ### Navaneeth Puklath
+- **Worked on / completed:** No commits were made this week. Continued reviewing and planning the AWS deployment work completed in the previous sprint.
+- **Planning next:** Resume AWS deployment work, including frontend hosting, CloudFront configuration, and production deployment automation.
+- **Blocked waiting on a teammate:** Nothing.
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
 
 ### Alice Dao
 
