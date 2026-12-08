@@ -21,9 +21,9 @@ _Commits on `main` this week (from git):_
 
 ### Navaneeth Puklath
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Reviewed the integrated frontend and backend application and finalized the initial AWS deployment and CI/CD approach for the project.
+- **Planning next:** Begin implementing the AWS backend deployment configuration, including EC2, load balancing, and automated deployments.
+- **Blocked waiting on a teammate:** Nothing.
 
 ### Alice Dao
 
