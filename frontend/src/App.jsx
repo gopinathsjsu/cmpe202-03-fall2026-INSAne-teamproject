@@ -20,6 +20,8 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import PropertyDetails from "./pages/PropertyDetails";
 
 // ==========================================
@@ -512,6 +514,23 @@ export default function App() {
                 replace
               />
             )
+          }
+        />
+
+        {/* ==================================
+            FORGOT PASSWORD (public)
+            Reset links work even when signed in.
+        ================================== */}
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={
+            <ResetPassword onLogout={() => setUser(null)} />
           }
         />
 

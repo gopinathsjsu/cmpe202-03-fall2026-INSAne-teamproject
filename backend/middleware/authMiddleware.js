@@ -30,7 +30,8 @@ const authenticate = async (req, res, next) => {
     // Look up the current user instead of trusting a role
     // stored in an older token.
     const result = await pool.query(
-      "SELECT id, name, email, role FROM users WHERE id = $1",
+      `SELECT id, name, email, role, password_changed_at
+       FROM users WHERE id = $1`,
       [decoded.userId]
     );
 
@@ -40,7 +41,20 @@ const authenticate = async (req, res, next) => {
       });
     }
 
-    req.user = result.rows[0];
+    const { password_changed_at: changedAt, ...user } = result.rows[0];
+
+    // Sessions started before a password reset are signed out.
+    if (
+      changedAt &&
+      typeof decoded.iat === "number" &&
+      decoded.iat < Math.floor(new Date(changedAt).getTime() / 1000)
+    ) {
+      return res.status(401).json({
+        message: "Your password was changed. Please log in again."
+      });
+    }
+
+    req.user = user;
     next();
   } catch (error) {
     if (

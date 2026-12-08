@@ -177,3 +177,31 @@ export async function setAdminPropertyStatus(id, status) {
     }
   );
 }
+
+// ==========================================
+// FORGOT-PASSWORD REQUESTS
+// ==========================================
+export async function getPasswordResets() {
+  const data = await adminRequest("/password-resets");
+
+  return {
+    requests: Array.isArray(data.requests) ? data.requests : [],
+    emailEnabled: Boolean(data.emailEnabled),
+  };
+}
+
+// Returns { resetPath, expiresAt, user }. The link is
+// only shown once; the server keeps just its hash.
+export async function approvePasswordReset(id) {
+  return adminRequest(
+    `/password-resets/${encodeURIComponent(id)}/approve`,
+    { method: "POST" }
+  );
+}
+
+export async function dismissPasswordReset(id) {
+  return adminRequest(
+    `/password-resets/${encodeURIComponent(id)}/dismiss`,
+    { method: "POST" }
+  );
+}

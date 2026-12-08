@@ -7,6 +7,12 @@ const {
 } = require("../controllers/authController");
 
 const {
+  requestPasswordReset,
+  checkResetToken,
+  resetPassword
+} = require("../controllers/passwordResetController");
+
+const {
   authenticate,
   authorize
 } = require("../middleware/authMiddleware");
@@ -16,6 +22,11 @@ const router = express.Router();
 // Public endpoints
 router.post("/register", register);
 router.post("/login", login);
+
+// Forgot password (public)
+router.post("/forgot-password", requestPasswordReset);
+router.get("/reset-password/:token", checkResetToken);
+router.post("/reset-password", resetPassword);
 
 // Protected endpoint
 router.get("/me", authenticate, (req, res) => {

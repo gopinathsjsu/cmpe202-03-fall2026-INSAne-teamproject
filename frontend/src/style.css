@@ -7799,3 +7799,255 @@ mark.search-hit {
 .host-analytics .admin-chart {
   margin-top: 16px;
 }
+
+/* ==========================================
+   FORGOT / RESET PASSWORD
+========================================== */
+.auth-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.auth-forgot-link {
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-forgot-link:hover {
+  text-decoration: underline;
+}
+
+.success-message {
+  margin: 0 0 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 13px;
+}
+
+.auth-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+.auth-icon.is-warning {
+  background: var(--warning-bg, #fff4e5);
+  color: var(--warning-text, #b54708);
+}
+
+.auth-header p strong {
+  color: var(--text);
+}
+
+.auth-steps {
+  margin: 0 0 22px;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-steps li + li {
+  margin-top: 8px;
+}
+
+.auth-steps strong {
+  color: var(--text);
+}
+
+.auth-link-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+}
+
+.auth-text-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-text-btn:hover,
+.auth-footer a:hover {
+  text-decoration: underline;
+}
+
+.auth-note {
+  margin: 18px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-checking {
+  margin: 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.password-field {
+  position: relative;
+}
+
+.auth-card .password-field input {
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.password-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: -4px 0 4px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.password-rules li::before {
+  content: "○";
+  margin-right: 6px;
+}
+
+.password-rules li.is-met {
+  color: var(--success-text);
+}
+
+.password-rules li.is-met::before {
+  content: "✓";
+}
+
+/* Admin: password reset requests */
+.reset-mode-note {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--info-bg, #eaf2fd);
+  color: var(--info-text);
+  font-size: 14px;
+}
+
+.reset-issued {
+  margin-bottom: 20px;
+  padding: 18px;
+  border: 1px solid var(--success-text);
+  border-radius: 14px;
+  background: var(--success-bg);
+}
+
+.reset-issued-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.reset-issued-head strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.reset-issued-link {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+.reset-issued .admin-actions,
+.reset-request .admin-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.reset-issued .admin-actions > *,
+.reset-request .admin-actions > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.reset-issued .admin-secondary-btn {
+  color: var(--text);
+}
+
+.reset-requests {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reset-request {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.reset-request > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.reset-request strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.reset-request .admin-actions {
+  margin-top: 0;
+}
