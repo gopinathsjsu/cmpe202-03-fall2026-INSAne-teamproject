@@ -10,9 +10,13 @@
 
 ### Ishita Prakash
 
-- **Worked on / completed:** Started the frontend with customer and host features; implemented frontend features and host reservation management.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Set up the React frontend using Vite
+* Developed the initial website structure and navigation
+* Created the Home, Login, and Register pages
+* Started designing the customer and host interfaces
+- **Planning next:** * Implement property cards and property details
+* Improve frontend navigation and page layouts
+- **Blocked waiting on a teammate:** None just need the backend to implement further 
 
 ### Navaneeth Puklath
 
