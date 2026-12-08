@@ -18,7 +18,7 @@
 
 - **Worked on / completed:** Participated in project planning, reviewed the requirements, and discussed the AWS deployment and CI/CD responsibilities for the team.
 - **Planning next:** Begin configuring the AWS deployment environment and backend hosting architecture.
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Blocked waiting on a teammate:** nothing
 
 ### Alice Dao
 
