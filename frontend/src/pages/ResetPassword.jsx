@@ -4,6 +4,7 @@ import { Eye, EyeOff, Link2Off } from "lucide-react";
 
 import { checkResetLink, resetPassword } from "../services/passwordReset";
 import { getCurrentUser, logoutUser } from "../services/auth";
+import AuthPage from "../components/AuthPage";
 
 const MIN_LENGTH = 8;
 
@@ -81,17 +82,17 @@ export default function ResetPassword({ onLogout }) {
 
   if (link.status === "checking") {
     return (
-      <main className="auth-page">
+      <AuthPage>
         <div className="auth-card">
           <p className="auth-checking" role="status">Checking your reset link…</p>
         </div>
-      </main>
+      </AuthPage>
     );
   }
 
   if (link.status === "invalid") {
     return (
-      <main className="auth-page">
+      <AuthPage>
         <div className="auth-card">
           <div className="auth-header">
             <span className="auth-icon is-warning" aria-hidden="true">
@@ -117,7 +118,7 @@ export default function ResetPassword({ onLogout }) {
             <Link to="/login">Back to log in</Link>
           </div>
         </div>
-      </main>
+      </AuthPage>
     );
   }
 
@@ -125,7 +126,7 @@ export default function ResetPassword({ onLogout }) {
   const matches = confirm.length > 0 && password === confirm;
 
   return (
-    <main className="auth-page">
+    <AuthPage>
       <div className="auth-card">
         <div className="auth-header">
           <h1>Choose a new password</h1>
@@ -203,6 +204,6 @@ export default function ResetPassword({ onLogout }) {
           You'll be signed out on every device and asked to log in again.
         </p>
       </div>
-    </main>
+    </AuthPage>
   );
 }

@@ -55,7 +55,15 @@ function prefersReducedMotion() {
   );
 }
 
-export default function HeroSlideshow({ slides = HERO_SLIDES }) {
+// root:      the section the slideshow sits in
+// holdWhile: pause while focus is inside this element
+//            (the search bar on Home, the form on log in)
+export default function HeroSlideshow({
+  slides = HERO_SLIDES,
+  root = ".hero-section.has-slideshow",
+  holdWhile = ".search-bar",
+  className = "",
+}) {
   const [index, setIndex] = useState(0);
 
   // Only load a photo when it is shown or about to
@@ -99,16 +107,16 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  // Hold the photo still while the search bar is in use.
+  // Hold the photo still while the visitor is typing.
   useEffect(() => {
-    const hero = document.querySelector(".hero-section.has-slideshow");
+    const hero = document.querySelector(root);
     if (!hero) return undefined;
 
     const onFocusIn = (event) => {
-      if (event.target.closest(".search-bar")) setSearching(true);
+      if (event.target.closest(holdWhile)) setSearching(true);
     };
     const onFocusOut = (event) => {
-      if (!event.relatedTarget?.closest?.(".search-bar")) setSearching(false);
+      if (!event.relatedTarget?.closest?.(holdWhile)) setSearching(false);
     };
 
     hero.addEventListener("focusin", onFocusIn);
@@ -118,12 +126,12 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
       hero.removeEventListener("focusin", onFocusIn);
       hero.removeEventListener("focusout", onFocusOut);
     };
-  }, []);
+  }, [root, holdWhile]);
 
   const current = slides[index];
 
   return (
-    <div className="hero-slideshow">
+    <div className={`hero-slideshow ${className}`.trim()}>
       <div className="hero-slides" aria-hidden="true">
         {slides.map((slide, slideIndex) => (
           <div
