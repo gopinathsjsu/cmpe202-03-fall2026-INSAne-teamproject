@@ -53,6 +53,12 @@ import Account from "./pages/Account";
 import { afterLoginPath } from "./utils/account";
 
 // ==========================================
+// HELP, LEGAL AND COMPANY PAGES (footer)
+// ==========================================
+import InfoPage from "./pages/InfoPage";
+import { INFO_PAGES, infoPath } from "./content/infoPages";
+
+// ==========================================
 // AUTHENTICATION SERVICES
 // ==========================================
 import {
@@ -480,6 +486,19 @@ export default function App() {
             )
           }
       />
+
+        {/* ==================================
+            HELP, LEGAL AND COMPANY PAGES
+            Public: linked from the footer.
+        ================================== */}
+
+        {INFO_PAGES.map((page) => (
+          <Route
+            key={page.slug}
+            path={infoPath(page.slug)}
+            element={<InfoPage slug={page.slug} />}
+          />
+        ))}
 
         {/* ==================================
              UNKNOWN ROUTES
