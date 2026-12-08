@@ -12,9 +12,13 @@
 
 ### Ishita Prakash
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Enhanced the property details interface and photo display
+* Worked on integrating maps and nearby property information
+* Improved the customer experience with additional property features
+* Tested navigation and existing booking functionality
+- **Planning next:** * Improve customer reviews and property ratings
+* Continue polishing the property details interface
+- **Blockers had :** * Some features relied on external services and backend data availability
 
 ### Navaneeth Puklath
 - **Worked on / completed:** No commits were made this week. Continued reviewing and planning the AWS deployment work completed in the previous sprint.
