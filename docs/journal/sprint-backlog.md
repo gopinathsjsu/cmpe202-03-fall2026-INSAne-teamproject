@@ -8,8 +8,8 @@ One section per sprint. Stories come from the project requirements and from feat
 
 | Story | Owner | Status | Notes |
 |-------|-------|--------|-------|
- | Frontend development and integration| Ishita |Done | |
-|Backend authentication and authorization| Ishita|Done | |
+ | Frontend development and integration| Ishita |Done |Built and tested core React pages, including Home, Login, Register, Dashboard, property details, and booking functionality |
+|Backend authentication and authorization| Ishita|Done | Set up Express authentication routes, JWT verification, and role-based access testing|
 | Write stories for wishlist and the "booked today" count | Alice Dao | Done | Both need login, listings and bookings, which are being built this sprint |
 
 Stories remaining at the end of the sprint: **11**.
@@ -24,6 +24,7 @@ Stories remaining at the end of the sprint: **11**.
 | View listing locations on a map | Suhail Tailor | Done | |
 | Show how many times a listing was booked today | Alice Dao | In progress ||
 | Wishlist: save listings, Wishlist page | Alice Dao | In progress | Needs logged in customer and listing pages|
+|Property management and booking integration| Ishita| In progress | Working on connecting frontend property listings, host management, and customer booking features with backend APIs |
 
 Stories remaining at the end of the sprint: **9**.
 
@@ -34,7 +35,7 @@ Stories remaining at the end of the sprint: **9**.
 | Story | Owner | Status | Notes |
 |-------|-------|--------|-------|
 | Photos, amenities, reviews and ratings, booked today | | In progress | |
-| Message a host / customer, support inbox | Ishita Prakash | In progress | |
+| Customer–Host messaging and support inbox | Ishita | In progress | Worked on messaging functionality, conversation management, and integration with the existing authentication system|
 | AWS deployment configuration | Navaneeth Puklath | In progress | Started the AWS deployment configuration for the backend hosting environment, including EC2, load balancing, and CI/CD planning. |
 | Booked today count | Alice Dao | In progress | |
 | Wishlist | Alice Dao | In progress | |
