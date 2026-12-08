@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MailCheck, ShieldCheck } from "lucide-react";
 
 import { requestPasswordReset } from "../services/passwordReset";
+import AuthPage from "../components/AuthPage";
 
 // ==========================================
 // FORGOT PASSWORD
@@ -45,7 +46,7 @@ export default function ForgotPassword() {
     const Icon = emailed ? MailCheck : ShieldCheck;
 
     return (
-      <main className="auth-page">
+      <AuthPage>
         <div className="auth-card">
           <div className="auth-header">
             <span className="auth-icon" aria-hidden="true">
@@ -86,12 +87,12 @@ export default function ForgotPassword() {
             </button>
           </div>
         </div>
-      </main>
+      </AuthPage>
     );
   }
 
   return (
-    <main className="auth-page">
+    <AuthPage>
       <div className="auth-card">
         <div className="auth-header">
           <h1>Forgot your password?</h1>
@@ -132,6 +133,6 @@ export default function ForgotPassword() {
           Remembered it? <Link to="/login">Back to log in</Link>
         </div>
       </div>
-    </main>
+    </AuthPage>
   );
 }

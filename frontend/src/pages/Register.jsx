@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/auth";
 import { afterLoginPath } from "../utils/account";
 import GoogleSignIn from "../components/GoogleSignIn";
+import AuthPage from "../components/AuthPage";
 
 export default function Register({ onLogin }) {
   const navigate = useNavigate();
@@ -94,7 +95,7 @@ export default function Register({ onLogin }) {
   }
 
   return (
-    <main className="auth-page">
+    <AuthPage>
       <div className="auth-card">
 
         {!roleStep && (
@@ -240,6 +241,6 @@ export default function Register({ onLogin }) {
         )}
 
       </div>
-    </main>
+    </AuthPage>
   );
 }

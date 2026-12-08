@@ -8184,3 +8184,48 @@ mark.search-hit {
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+/* ==========================================
+   LOG IN / SIGN UP: PHOTO SLIDESHOW BACKDROP
+   Reuses the home page slideshow behind the card.
+========================================== */
+.auth-page.has-slideshow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 56px 20px 104px;
+  background: #1c1c1e;
+}
+
+/* An even shade over the whole photo so the card stands out */
+.hero-slideshow.is-backdrop .hero-scrim {
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.5) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.1) 60%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.auth-page.has-slideshow .auth-card {
+  position: relative;
+  border-color: transparent;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.hero-slideshow.is-backdrop .hero-slide-controls {
+  right: 32px;
+  left: 32px;
+}
+
+@media (max-width: 720px) {
+  .auth-page.has-slideshow {
+    padding: 28px 14px 88px;
+  }
+
+  .auth-page.has-slideshow .auth-card {
+    padding: 28px 22px;
+  }
+
+  .hero-slideshow.is-backdrop .hero-slide-controls {
+    right: 16px;
+    left: 16px;
+  }
+}
