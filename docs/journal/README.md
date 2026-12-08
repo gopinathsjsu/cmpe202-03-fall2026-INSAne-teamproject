@@ -19,13 +19,16 @@ Also in this folder: [sprint-backlog.md](sprint-backlog.md) and [burndown.md](bu
 
 | Artifact | Link |
 |----------|------|
-| Scrum backlog | [sprint-backlog.md](sprint-backlog.md) — _TODO: link the team's Google Sheet if used_ |
-| Task board | _TODO: link_ |
-| Burndown (course Google Sheet) | _TODO: link_ — a copy of the numbers is in [burndown.md](burndown.md) |
+| Scrum backlog | [sprint-backlog.md](sprint-backlog.md)  |
+| Task board | [INSAne Task Board](https://github.com/orgs/gopinathsjsu/projects/182) |
+| Scrum backlog and burndown (Google Sheet) | [INSAne Scrum Backlog and Burndown](https://docs.google.com/spreadsheets/d/1WUPXNpYM7RfTzPQjqO0MUX6zpi2Jj3InOt_AWeg7hrE/edit?usp=sharing) — a copy of the numbers is in [burndown.md](burndown.md) |
 
 ## XP Core Values
 
-_TODO: the team picks two (Communication, Simplicity, Feedback, Courage, Respect) and says how it practiced each._
+The team chose **Communication** and **Feedback**. How we practiced each is in the [main README](../../README.md#xp-core-values).
+
+- **Communication:** component owners in the team table, weekly meetings, a scrum report each week with what is blocked, and written setup guides.
+- **Feedback:** CI on every pull request (lint, tests, build), 182 backend and 64 frontend tests, trying features on `develop` first, and reverting a problem change the same day (PR #26).
 
 ## Notes
 

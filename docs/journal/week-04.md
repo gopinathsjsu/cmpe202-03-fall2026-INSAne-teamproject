@@ -22,9 +22,9 @@
 
 ### Alice Dao
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Planned search of past messages and a redesign of the Messages page. The "booked today" count and wishlist carried over.
+- **Planning next:** Build the "booked today" count and the wishlist, then message search.
+- **Blocked waiting on a teammate:** Message search needs Ishita's customer to inbox messaging.
 
 ## Sprint Backlog
 

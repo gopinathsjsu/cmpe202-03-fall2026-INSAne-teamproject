@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import {
+  BarChart3,
   CalendarCheck,
   Compass,
   Heart,
@@ -32,6 +33,7 @@ const NAV_LINKS = {
   host: [
     { to: "/host", label: "Listings", icon: Building2, end: true },
     { to: "/host/bookings", label: "Reservations", icon: CalendarCheck },
+    { to: "/host/analytics", label: "Analytics", icon: BarChart3 },
     { to: "/messages", label: "Inbox", icon: Inbox },
   ],
   admin: [

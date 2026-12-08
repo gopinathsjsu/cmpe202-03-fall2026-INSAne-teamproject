@@ -26,9 +26,9 @@ _Commits on `main` this week (from git):_
 
 ### Alice Dao
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Planned redesigns of the listing page (photo gallery and nearby places), the host pages (dashboard, bookings, edit listing) and the admin dashboard.
+- **Planning next:** Finish the "booked today" count, the wishlist and message search, then start the redesigns.
+- **Blocked waiting on a teammate:** The listing page redesign is waiting on Suhail's photos and nearby places; the admin dashboard redesign is waiting on Navaneeth's admin analytics.
 
 ## Sprint Backlog
 

@@ -13,6 +13,10 @@ const {
 } = require("../controllers/propertyController");
 
 const {
+  getHostAnalytics
+} = require("../controllers/hostAnalyticsController");
+
+const {
   authenticate,
   authorize
 } = require("../middleware/authMiddleware");
@@ -36,6 +40,15 @@ router.get(
   authenticate,
   authorize("host"),
   getMyProperties
+);
+
+// Analytics for the host's own listings
+// (?days=30|60|90)
+router.get(
+  "/mine/analytics",
+  authenticate,
+  authorize("host"),
+  getHostAnalytics
 );
 
 // Create a new property

@@ -24,9 +24,9 @@
 
 ### Alice Dao
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** No commits this week. Kept working toward the "booked today" count, the wishlist and message search.
+- **Planning next:** Merge the "booked today" count, the wishlist and message search, then the page redesigns.
+- **Blocked waiting on a teammate:** Same as last week: photos and nearby places (Suhail) and admin analytics (Navaneeth).
 
 ## Sprint Backlog
 

@@ -7794,3 +7794,8 @@ mark.search-hit {
     border-top: 1px solid var(--border);
   }
 }
+
+/* Host analytics: reuses the admin dashboard styles. */
+.host-analytics .admin-chart {
+  margin-top: 16px;
+}

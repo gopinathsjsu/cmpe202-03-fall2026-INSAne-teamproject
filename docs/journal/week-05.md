@@ -22,9 +22,9 @@
 
 ### Alice Dao
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Planning with the team. Went through the new messaging inbox to see how message search would fit into it.
+- **Planning next:** Build the "booked today" count, the wishlist and message search.
+- **Blocked waiting on a teammate:** Nothing.
 
 ## Sprint Backlog
 
