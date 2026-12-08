@@ -150,18 +150,8 @@ const createReview = async (req, res) => {
       });
     }
 
-    // Let PostgreSQL compare DATE values using its own clock.
-    const eligibility = await client.query(
-      "SELECT $1::date < CURRENT_DATE AS completed",
-      [booking.check_out]
-    );
-
-    if (!eligibility.rows[0].completed) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({
-        message: "You can review this stay after its checkout date"
-      });
-    }
+    // Any confirmed booking can be reviewed (once), so guests
+    // can review a place as soon as they have booked it.
 
     const existing = await client.query(
       "SELECT id FROM reviews WHERE booking_id = $1",

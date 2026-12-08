@@ -402,11 +402,10 @@ export default function MyBookings({ user }) {
               booking.status === "confirmed" &&
               booking.checkIn >= today;
 
-            // Stay must have ended before today.
+            // Any confirmed booking can be reviewed once.
             // This matches backend review eligibility.
             const canReview =
-              booking.status === "confirmed" &&
-              booking.checkOut < today;
+              booking.status === "confirmed";
 
             const existingReview = reviews.find(
               (review) =>
