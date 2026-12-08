@@ -10,9 +10,13 @@
 
 ### Ishita Prakash
 
-- **Worked on / completed:** Connected frontend authentication and improved homepage styling; integrated the backend APIs with the frontend, PostgreSQL and JWT security.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Developed property listing cards to display rental information
+* Implemented navigation between the homepage and property details
+* Improved the customer dashboard and overall UI
+* Added initial booking form functionality
+- **Planning next:**  * Connect property information to the backend
+* Continue implementing customer booking features
+- **Blocked waiting on a teammate:** * Frontend features were initially dependent on mock property data (API Keys)
 
 ### Navaneeth Puklath
 
