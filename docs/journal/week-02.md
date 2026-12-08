@@ -16,9 +16,9 @@
 
 ### Navaneeth Puklath
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Continued reviewing the integrated React, Express, PostgreSQL, and JWT architecture and helped plan the deployment responsibilities for the project.
+- **Planning next:** Begin the AWS deployment configuration and backend hosting setup.
+- **Blocked waiting on a teammate:** Nothing.
 
 ### Alice Dao
 
