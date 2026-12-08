@@ -8372,3 +8372,9 @@ mark.search-hit {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Home: after a search the page scrolls to the results;
+   keep the heading clear of the sticky header. */
+.listings-section {
+  scroll-margin-top: 90px;
+}
