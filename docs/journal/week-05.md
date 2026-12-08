@@ -10,9 +10,13 @@
 
 ### Ishita Prakash
 
-- **Worked on / completed:** _TODO: add._
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** * Improved property search and filtering functionality
+* Worked on the property details page and customer experience
+* Added enhancements to property information and display
+* Continued testing frontend and backend interactions
+- **Planning next:** * Enhance the booking interface
+* Continue adding customer-facing property features
+- **Blocked waiting on a teammate:** N/A
 
 ### Navaneeth Puklath
 
