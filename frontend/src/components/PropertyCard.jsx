@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
 
 import WishlistButton from "./WishlistButton";
+import BookedTodayBadge from "./BookedTodayBadge";
 import { getCostRating } from "../utils/costRating";
 import { formatLocation } from "../utils/address";
 
@@ -185,6 +186,9 @@ export default function PropertyCard({ property }) {
             {costRating.label}
           </p>
         )}
+
+        {/* BOOKINGS MADE TODAY */}
+        <BookedTodayBadge count={property.booked_today} />
 
         {/* DISTANCE FROM ADDRESS SEARCH */}
         {Number.isFinite(Number(property.distance_miles)) &&
