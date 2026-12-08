@@ -9,8 +9,9 @@ import {
   SearchX,
 } from "lucide-react";
 
-import { getHostBookings } from "../services/bookings";
+import { getHostBookings, cancelHostBooking } from "../services/bookings";
 import { getMyHostProperties } from "../services/hostProperties";
+import { canHostCancel } from "../utils/hostBookings";
 import { matchesSearch } from "../utils/search";
 import { formatStayRange, nightsLabel } from "../utils/stayDates";
 import HostSearchBar from "../components/HostSearchBar";
@@ -125,6 +126,48 @@ export default function HostBookings({ user }) {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [cancellingId, setCancellingId] = useState(null);
+
+  // ==========================================
+  // CANCEL A RESERVATION
+  // ==========================================
+  async function handleCancelReservation(booking) {
+    if (cancellingId !== null) return;
+
+    if (!canHostCancel(booking, getToday())) {
+      setMessage("This reservation can no longer be cancelled.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Cancel ${booking.customerName}'s reservation for ${booking.propertyTitle}? The guest will see it as cancelled and the dates will open up again.`
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setMessage("");
+    setCancellingId(booking.id);
+
+    try {
+      await cancelHostBooking(booking.id);
+
+      setHostBookings((previous) =>
+        previous.map((item) =>
+          String(item.id) === String(booking.id)
+            ? { ...item, status: "cancelled" }
+            : item
+        )
+      );
+
+      setMessage("The reservation has been cancelled.");
+    } catch (err) {
+      setError(err.message || "Failed to cancel the reservation.");
+    } finally {
+      setCancellingId(null);
+    }
+  }
 
   // ==========================================
   // FETCH BOOKINGS AND PROPERTIES
@@ -307,6 +350,21 @@ export default function HostBookings({ user }) {
       <div className="host-page-head">
         <h1>Reservations</h1>
       </div>
+
+      {/* SUCCESS MESSAGE */}
+      {message && (
+        <div className="booking-notice" role="status">
+          <span>{message}</span>
+
+          <button
+            type="button"
+            onClick={() => setMessage("")}
+            aria-label="Dismiss message"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* ERROR */}
       {error && (
@@ -498,6 +556,19 @@ export default function HostBookings({ user }) {
                   <div className="host-booking-side">
                     <strong>{formatCurrency(booking.total)}</strong>
                     <span>Reservation #{booking.id}</span>
+
+                    {canHostCancel(booking, getToday()) && (
+                      <button
+                        type="button"
+                        className="host-danger-btn host-booking-cancel"
+                        onClick={() => handleCancelReservation(booking)}
+                        disabled={cancellingId !== null}
+                      >
+                        {cancellingId === booking.id
+                          ? "Cancelling…"
+                          : "Cancel reservation"}
+                      </button>
+                    )}
                   </div>
                 </li>
               );

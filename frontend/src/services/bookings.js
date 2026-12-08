@@ -62,6 +62,15 @@ export async function cancelCustomerBooking(bookingId) {
 }
 
 // ==========================================
+// CANCEL A RESERVATION (HOST)
+// ==========================================
+export async function cancelHostBooking(bookingId) {
+  return bookingRequest(`/${bookingId}/host-cancel`, {
+    method: "PATCH",
+  });
+}
+
+// ==========================================
 // CREATE CUSTOMER BOOKING
 // For future PropertyDetails integration
 // ==========================================
