@@ -16,9 +16,9 @@
 
 ### Navaneeth Puklath
 
-- **Worked on / completed:** Added AWS deployment configuration.
-- **Planning next:** _TODO: add._
-- **Blocked waiting on a teammate:** _TODO: add._
+- **Worked on / completed:** Added the initial AWS deployment configuration for the application, including the backend hosting and deployment setup.
+- **Planning next:** Configure backend autoscaling, load balancing, container deployment, and CI/CD automation.
+- **Blocked waiting on a teammate:** Nothing.
 
 ### Alice Dao
 
