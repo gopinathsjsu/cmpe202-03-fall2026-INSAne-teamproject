@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X } from "lucide-react";
 
 import AddressAutocomplete from "../components/AddressAutocomplete";
+import {
+  listingMatchesLocation,
+  placeSearchText,
+} from "../utils/locationSearch";
 import PropertyCard from "../components/PropertyCard";
 import PropertyMap from "../components/PropertyMap";
 import HeroSlideshow from "../components/HeroSlideshow";
@@ -158,6 +162,10 @@ export default function Home() {
 
   const [sortBy, setSortBy] = useState("default");
   const [error, setError] = useState("");
+
+  // Results sit below the photo slideshow, so the page
+  // scrolls down to them after a search.
+  const resultsRef = useRef(null);
 
   // ==========================================
   // SEARCH BY PROPERTY NAME
@@ -428,6 +436,16 @@ export default function Home() {
       checkOut,
       guests: guestCount,
     });
+
+    // Show the results (they are below the fold).
+    const reduceMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    resultsRef.current?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
   }
 
   // ==========================================
@@ -474,7 +492,26 @@ export default function Home() {
   // ==========================================
   // Name search uses all approved properties.
   // Map area search filters the same set.
-  // Google address search uses nearby results.
+  // A picked Google place uses nearby results (by map
+  // distance) plus listings whose city and state match,
+  // so listings without map coordinates still show up.
+  const placeMatches = (() => {
+    if (!searchPlace) return [];
+
+    const placeText = placeSearchText(searchPlace.label);
+    const byId = new Map(
+      nearbyProperties.map((property) => [String(property.id), property])
+    );
+
+    for (const property of properties) {
+      if (listingMatchesLocation(property, placeText)) {
+        byId.set(String(property.id), byId.get(String(property.id)) || property);
+      }
+    }
+
+    return [...byId.values()];
+  })();
+
   const sourceProperties = nameSearching
     ? properties
     : areaBounds
@@ -482,7 +519,7 @@ export default function Home() {
         propertyIsInBounds(property, areaBounds)
       )
     : searchPlace
-    ? nearbyProperties
+    ? placeMatches
     : properties;
 
   // ==========================================
@@ -518,21 +555,12 @@ export default function Home() {
         return true;
       }
 
-      const locationText = [
-        property.title,
-        property.city,
-        property.state,
-        property.zip_code,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      const matchesLocation =
-        !appliedFilters.location ||
-        locationText.includes(
-          appliedFilters.location
-        );
+      // Word-by-word match: "Cape May, NJ, USA" finds
+      // Cape May listings saved as "NJ" or "New Jersey".
+      const matchesLocation = listingMatchesLocation(
+        property,
+        appliedFilters.location
+      );
 
       const matchesGuests =
         Number(property.max_guests) >=
@@ -718,7 +746,7 @@ export default function Home() {
       {/* ======================================
           PROPERTY LISTINGS
       ====================================== */}
-      <section className="listings-section">
+      <section className="listings-section" ref={resultsRef}>
 
         <div className="listings-heading">
           <div>
